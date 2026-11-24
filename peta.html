@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Peta Interaktif — BOROPLAN</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.15.0/dist/leaflet-geoman.css" />
+  <script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.15.0/dist/leaflet-geoman.min.js"></script>
+  <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+    #map { height: calc(100vh - 56px); width: 100%; z-index: 1; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+    /* Gaya Label Nomor Persil Ringan */
+    .nop-text-label {
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 10px;
+      text-align: center;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        color: black !important;
+        padding: 24px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans">
+
+  <!-- Top Navigation Bar (56px) -->
+  <header class="h-14 bg-slate-900 border-b border-slate-800 px-4 flex items-center justify-between z-30 relative">
+    <div class="flex items-center gap-3">
+      <a href="index.html" class="flex items-center gap-2.5 hover:opacity-90 transition">
+        <div class="w-8 h-8 rounded-lg bg-teal-500 flex items-center justify-center font-extrabold text-slate-950 text-sm">
+          BP
+        </div>
+        <span class="font-bold text-base tracking-wide text-white">BOROPLAN</span>
+      </a>
+      <span class="hidden md:inline-block text-xs text-slate-400 border-l border-slate-700 pl-3">
+        Peta Pertanahan & Pola Ruang — Wanurejo, Borobudur
+      </span>
+    </div>
+
+    <div class="flex items-center gap-2 text-xs md:text-sm">
+      <button id="btnLoginModal" onclick="bukaModalLogin()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition flex items-center gap-1.5">
+        🔐 Login Admin
+      </button>
+      <div id="adminBadgeGroup" class="hidden flex items-center gap-2">
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">
+          🛡️ Admin Aktif
+        </span>
+        <button onclick="logoutAdmin()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-semibold transition">
+          Keluar
+        </button>
+      </div>
+
+      <a href="dashboard.html" class="px-3.5 py-1.5 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/30 text-teal-400 font-semibold transition">
+        📊 Dashboard
+      </a>
+      <a href="index.html" class="hidden sm:inline-block px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-white transition">
+        Beranda
+      </a>
+    </div>
+  </header>
+
+  <!-- Area Utama Peta -->
+  <div class="relative w-full h-[calc(100vh-56px)]">
+    <div id="map"></div>
+
+    <!-- PANEL KIRI ATAS -->
+    <div class="absolute top-3 left-14 z-20 w-80 max-w-[calc(100vw-70px)] space-y-2.5 max-h-[calc(100vh-80px)] overflow-y-auto pr-1">
+      
+      <!-- 1. Kotak Pencarian NOP -->
+      <div class="bg-slate-900/95 backdrop-blur border border-slate-700/80 rounded-xl p-3 shadow-xl">
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          Cari Bidang Tanah (NOP)
+        </label>
+        <div class="flex gap-1.5">
+          <input type="text" id="searchNopInput" placeholder="Contoh: 0042.0 atau 33.08..." 
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500"
+            onkeypress="if(event.key === 'Enter') cariNOP()" />
+          <button onclick="cariNOP()" class="px-3 py-1.5 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold rounded-lg text-xs transition">
+            Cari
+          </button>
+        </div>
+        <p id="searchFeedback" class="text-[11px] text-rose-400 mt-1 hidden"></p>
+      </div>
+
+      <!-- 2. Kontrol Layer, Simbologi, Basemap & Alat Peta -->
+      <div class="bg-slate-900/95 backdrop-blur border border-slate-700/80 rounded-xl p-3 shadow-xl space-y-3 text-xs">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <span class="font-bold text-slate-200">Kontrol Layer & Alat Peta</span>
+          <button onclick="toggleLayerPanel()" id="btnTogglePanel" class="text-teal-400 hover:underline text-[11px]">Sembunyikan</button>
+        </div>
+
+        <div id="layerPanelContent" class="space-y-3">
+          <!-- Basemap -->
+          <div>
+            <span class="block text-[11px] text-slate-400 mb-1">Peta Dasar (Basemap):</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="gantiBasemap('osm')" id="btnOsm" class="py-1.5 px-2 rounded-lg bg-teal-500 text-slate-950 font-bold text-center transition">
+                Peta Jalan
+              </button>
+              <button onclick="gantiBasemap('satelit')" id="btnSatelit" class="py-1.5 px-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium text-center transition">
+                Citra Satelit
+              </button>
+            </div>
+          </div>
+
+          <!-- Layer Persil, Label NOP & Pewarnaan Tematik -->
+          <div class="pt-2 border-t border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 font-medium text-slate-200 cursor-pointer">
+                <input type="checkbox" id="chkPersil" checked onchange="toggleLayerPersil()" class="accent-teal-500 rounded" />
+                <span class="w-3 h-3 rounded-sm bg-amber-400/40 border border-amber-400 inline-block"></span>
+                Bidang Tanah (Persil)
+              </label>
+              <label class="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer" title="Tampilkan nomor bidang saat zoom dekat">
+                <input type="checkbox" id="chkLabelNop" checked onchange="renderLabelViewport()" class="accent-teal-500 rounded" />
+                Label NOP
+              </label>
+            </div>
+
+            <div>
+              <span class="block text-[10px] text-slate-400 mb-1">Simbologi Warna Persil:</span>
+              <select id="simbologiPersil" onchange="ubahSimbologiPersil()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-slate-200">
+                <option value="DEFAULT">Standar (Kuning Batas Bidang)</option>
+                <option value="HAK">Berdasarkan Jenis Hak / Status</option>
+                <option value="ZNT">Berdasarkan Zona Nilai Tanah (ZNT)</option>
+              </select>
+            </div>
+
+            <div id="legendaPersilBox" class="hidden bg-slate-950/80 p-2 rounded-lg space-y-1 text-[11px] text-slate-300"></div>
+
+            <select id="filterHak" onchange="applyFilter()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-slate-200">
+              <option value="ALL">Filter Hak: Semua Jenis Hak</option>
+              <option value="HAK MILIK">Hak Milik</option>
+              <option value="HGB">Hak Guna Bangunan (HGB)</option>
+              <option value="HAK PAKAI">Hak Pakai</option>
+            </select>
+          </div>
+
+          <!-- Layer Pola Ruang -->
+          <div class="pt-2 border-t border-slate-800 space-y-2">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2 font-medium text-slate-200">
+                <input type="checkbox" id="chkPolaRuang" checked onchange="toggleLayerPolaRuang()" class="accent-teal-500 rounded" />
+                <span class="w-3 h-3 rounded-sm bg-emerald-500/40 border border-emerald-400 inline-block"></span>
+                Pola Ruang Wilayah
+              </span>
+            </label>
+            
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                <span>Transparansi Pola Ruang</span>
+                <span id="opacityVal">45%</span>
+              </div>
+              <input type="range" id="opacitySlider" min="0" max="100" value="45" oninput="ubahOpacityPolaRuang(this.value)" 
+                class="w-full accent-teal-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg" />
+            </div>
+
+            <div class="bg-slate-950/80 p-2 rounded-lg space-y-1 text-[11px] text-slate-300">
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Zona Perumahan (P-1)</div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Perdagangan & Jasa (K-2)</div>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> RTH / Pertanian (RTH-1)</div>
+            </div>
+          </div>
+
+          <!-- Alat Ukur Spasial -->
+          <div class="pt-2 border-t border-slate-800 space-y-2">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Alat Ukur Spasial
+            </span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="mulaiGambar('Line')" id="btnUkurJarak" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-center transition flex items-center justify-center gap-1">
+                📏 Ukur Jarak
+              </button>
+              <button onclick="mulaiGambar('Polygon')" id="btnUkurLuas" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-center transition flex items-center justify-center gap-1">
+                📐 Ukur Luas
+              </button>
+            </div>
+
+            <button id="btnTambahPersilAdmin" onclick="mulaiGambar('NewPersil')" class="hidden w-full py-2 px-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-center transition">
+              ➕ Digitasi Bidang Tanah Baru (PostGIS)
+            </button>
+
+            <div id="measureStatusBox" class="hidden p-2 rounded-lg bg-teal-500/10 border border-teal-500/30 text-[11px] space-y-1.5">
+              <p id="measureHintText" class="text-teal-300 leading-snug"></p>
+              <button onclick="batalGambar()" class="w-full py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium">
+                Batalkan
+              </button>
+            </div>
+
+            <button onclick="hapusSemuaHasilUkur()" id="btnHapusUkur" class="hidden w-full py-1.5 px-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 font-medium text-[11px] transition">
+              🗑️ Bersihkan Garis/Area Ukur
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR KANAN -->
+    <aside id="infoSidebar" class="hidden absolute top-3 right-3 z-20 w-80 md:w-96 max-h-[calc(100vh-80px)] bg-slate-900/95 backdrop-blur border border-slate-700 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 bg-slate-800/80 border-b border-slate-700 flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-teal-400">Detail Informasi Spasial</span>
+          <h3 class="font-bold text-sm text-white">Atribut Bidang & Pola Ruang</h3>
+        </div>
+        <button onclick="tutupSidebar()" class="w-7 h-7 rounded-lg bg-slate-700/70 hover:bg-slate-600 text-slate-300 flex items-center justify-center text-sm">
+          ✕
+        </button>
+      </div>
+
+      <div id="sidebarBody" class="p-4 overflow-y-auto space-y-4 text-xs"></div>
+    </aside>
+
+    <!-- AREA CETAK TERSEMBUNYI -->
+    <div id="printArea" class="hidden"></div>
+
+    <!-- MODAL LOGIN ADMIN -->
+    <div id="loginModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4">
+        <div class="border-b border-slate-800 pb-3 flex justify-between items-center">
+          <div>
+            <h3 class="font-bold text-base text-white">Login Administrator</h3>
+            <p class="text-xs text-slate-400">Akses data Wajib Pajak & kelola database spasial</p>
+          </div>
+          <button onclick="tutupModalLogin()" class="text-slate-400 hover:text-white">✕</button>
+        </div>
+        <form onsubmit="prosesLoginAdmin(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block text-slate-300 mb-1">Username</label>
+            <input type="text" id="loginUsername" required placeholder="admin" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1">Password</label>
+            <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <p id="loginErrorMsg" class="text-rose-400 text-[11px] hidden"></p>
+          <button type="submit" class="w-full py-2.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold transition">
+            Masuk sebagai Admin
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL FORM ADMIN -->
+    <div id="crudPersilModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="border-b border-slate-800 pb-3">
+          <h3 id="crudModalTitle" class="font-bold text-base text-white">Tambah Bidang Tanah Baru</h3>
+          <p class="text-xs text-slate-400">Data akan langsung disimpan permanen ke database PostGIS.</p>
+        </div>
+        
+        <form id="formCrudPersil" onsubmit="simpanCrudPersil(event)" class="space-y-3 text-xs">
+          <input type="hidden" id="crudGid" />
+          <div>
+            <label class="block text-slate-300 mb-1">Nomor Objek Pajak (NOP) *</label>
+            <input type="text" id="crudNop" required placeholder="33.08.020.010.002.xxxx.0" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-amber-400 font-semibold mb-1">Nama Wajib Pajak (Data Sensitif Admin) *</label>
+            <input type="text" id="crudSubjek" required placeholder="Nama lengkap wajib pajak" class="w-full bg-slate-950 border border-amber-500/40 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-300 mb-1">Luas Tanah (m²) *</label>
+              <input type="text" id="crudLuas" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-slate-300 mb-1">Jenis Hak *</label>
+              <select id="crudStatus" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white">
+                <option value="HAK MILIK">HAK MILIK</option>
+                <option value="HGB">HGB</option>
+                <option value="HAK PAKAI">HAK PAKAI</option>
+                <option value="TANAH NEGARA">TANAH NEGARA</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1">Jenis Penggunaan Tanah (INFOJPT) *</label>
+            <input type="text" id="crudJpt" required placeholder="Contoh: TANAH + BANGUNAN" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1">Info Kode ZNT *</label>
+            <input type="text" id="crudZnt" required placeholder="Contoh: AC ( Rp. 1.862.000 )" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1">Letak Objek Pajak (Alamat)</label>
+            <input type="text" id="crudLetak" placeholder="Contoh: DUSUN JOWAHAN" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-300 mb-1">Info NJOP Total</label>
+            <input type="text" id="crudNjop" placeholder="Contoh: Rp. 250.000.000" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          </div>
+          
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+            <button type="button" onclick="tutupModalCrud()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold">Simpan ke Database</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:3000/api';
+    let adminToken = localStorage.getItem('boroplan_admin_token') || null;
+    let isAdminLoggedIn = false;
+
+    // ==========================================
+    // 1. INISIALISASI PETA DENGAN CANVAS RENDERER (SUPER RINGAN)
+    // ==========================================
+    const map = L.map('map', {
+      center: [-7.6055, 110.2155],
+      zoom: 17,
+      zoomControl: true,
+      preferCanvas: true // Mempercepat rendering ratusan/ribuan poligon secara drastis
+    });
+
+    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 21,
+      crossOrigin: true,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    const satelitLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 21,
+      crossOrigin: true,
+      attribution: '&copy; Esri World Imagery'
+    });
+
+    function gantiBasemap(tipe) {
+      const btnOsm = document.getElementById('btnOsm');
+      const btnSatelit = document.getElementById('btnSatelit');
+      if (tipe === 'osm') {
+        map.removeLayer(satelitLayer);
+        osmLayer.addTo(map);
+        btnOsm.className = "py-1.5 px-2 rounded-lg bg-teal-500 text-slate-950 font-bold text-center transition";
+        btnSatelit.className = "py-1.5 px-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium text-center transition";
+      } else {
+        map.removeLayer(osmLayer);
+        satelitLayer.addTo(map);
+        btnSatelit.className = "py-1.5 px-2 rounded-lg bg-teal-500 text-slate-950 font-bold text-center transition";
+        btnOsm.className = "py-1.5 px-2 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-medium text-center transition";
+      }
+    }
+
+    // ==========================================
+    // 2. AUTENTIKASI ADMIN
+    // ==========================================
+    function bukaModalLogin() {
+      document.getElementById('loginErrorMsg').classList.add('hidden');
+      document.getElementById('loginModal').classList.remove('hidden');
+    }
+
+    function tutupModalLogin() {
+      document.getElementById('loginModal').classList.add('hidden');
+    }
+
+    async function prosesLoginAdmin(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value;
+      const password = document.getElementById('loginPassword').value;
+      const errEl = document.getElementById('loginErrorMsg');
+
+      try {
+        const res = await fetch(`${API_BASE}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.token) {
+          adminToken = data.token;
+          localStorage.setItem('boroplan_admin_token', adminToken);
+          tutupModalLogin();
+          tutupSidebar();
+          await muatDataDariPostGIS(false);
+        } else {
+          errEl.textContent = data.error || 'Login gagal.';
+          errEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        errEl.textContent = 'Gagal terhubung ke server backend.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    async function logoutAdmin() {
+      adminToken = null;
+      isAdminLoggedIn = false;
+      localStorage.removeItem('boroplan_admin_token');
+      tutupSidebar();
+      await muatDataDariPostGIS(false);
+    }
+
+    function updateUIStatusAdmin() {
+      const btnLogin = document.getElementById('btnLoginModal');
+      const badgeGroup = document.getElementById('adminBadgeGroup');
+      const btnTambahAdmin = document.getElementById('btnTambahPersilAdmin');
+
+      if (isAdminLoggedIn) {
+        btnLogin.classList.add('hidden');
+        badgeGroup.classList.remove('hidden');
+        btnTambahAdmin.classList.remove('hidden');
+      } else {
+        btnLogin.classList.remove('hidden');
+        badgeGroup.classList.add('hidden');
+        btnTambahAdmin.classList.add('hidden');
+      }
+    }
+
+    // ==========================================
+    // 3. DATA SPASIAL, SIMBOLOGI & LABEL VIEWPORT RINGAN
+    // ==========================================
+    let dataPersilRaw = null;
+    let dataPolaRuangRaw = null;
+    let layerPersil = null;
+    let layerPolaRuang = null;
+    let selectedLayer = null;
+    let currentOpacity = 0.45;
+    let modeGambarAktif = null;
+    let pendingGeometry = null;
+    let activeSelectedData = null;
+
+    const measureGroup = L.layerGroup().addTo(map);
+    const labelLayerGroup = L.layerGroup().addTo(map); // Layer khusus label yang ringan
+
+    function getWarnaZona(kodeZona) {
+      if (!kodeZona) return '#64748b';
+      if (kodeZona.startsWith('P')) return '#f59e0b';
+      if (kodeZona.startsWith('K')) return '#f43f5e';
+      if (kodeZona.startsWith('RTH')) return '#10b981';
+      return '#3b82f6';
+    }
+
+    const paletteZnt = ['#06b6d4', '#10b981', '#84cc16', '#eab308', '#f97316', '#ec4899', '#8b5cf6'];
+    const mapWarnaZnt = {};
+
+    function getStylePersil(feature) {
+      const mode = document.getElementById('simbologiPersil').value;
+      const p = feature.properties || {};
+
+      if (mode === 'HAK') {
+        const hak = (p.infoStatus || '').toUpperCase();
+        if (hak.includes('MILIK')) return { color: '#10b981', weight: 2, fillColor: '#10b981', fillOpacity: 0.35 };
+        if (hak.includes('HGB')) return { color: '#3b82f6', weight: 2, fillColor: '#3b82f6', fillOpacity: 0.35 };
+        if (hak.includes('PAKAI')) return { color: '#a855f7', weight: 2, fillColor: '#a855f7', fillOpacity: 0.35 };
+        return { color: '#94a3b8', weight: 2, fillColor: '#94a3b8', fillOpacity: 0.35 };
+      }
+
+      if (mode === 'ZNT') {
+        const kodeZnt = (p.infoKodeZN || 'LAINNYA').split(' ')[0];
+        if (!mapWarnaZnt[kodeZnt]) {
+          const idx = Object.keys(mapWarnaZnt).length % paletteZnt.length;
+          mapWarnaZnt[kodeZnt] = paletteZnt[idx];
+        }
+        const c = mapWarnaZnt[kodeZnt];
+        return { color: c, weight: 2, fillColor: c, fillOpacity: 0.4 };
+      }
+
+      return { color: '#fbbf24', weight: 2, fillColor: '#fef08a', fillOpacity: 0.25 };
+    }
+
+    function ubahSimbologiPersil() {
+      const mode = document.getElementById('simbologiPersil').value;
+      const legendaBox = document.getElementById('legendaPersilBox');
+
+      if (layerPersil) {
+        layerPersil.setStyle(getStylePersil);
+        if (selectedLayer) {
+          selectedLayer.setStyle({ color: '#2dd4bf', weight: 4, fillColor: '#14b8a6', fillOpacity: 0.55 });
+        }
+      }
+
+      if (mode === 'DEFAULT') {
+        legendaBox.classList.add('hidden');
+      } else if (mode === 'HAK') {
+        legendaBox.innerHTML = `
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Hak Milik</div>
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-blue-500"></span> Hak Guna Bangunan (HGB)</div>
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500"></span> Hak Pakai</div>
+          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-slate-400"></span> Lainnya / Tanah Negara</div>
+        `;
+        legendaBox.classList.remove('hidden');
+      } else if (mode === 'ZNT') {
+        const items = Object.entries(mapWarnaZnt).map(([kode, warna]) =>
+          `<div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm" style="background:${warna}"></span> Zona ZNT: <strong>${kode}</strong></div>`
+        ).join('');
+        legendaBox.innerHTML = items || '<span>Tidak ada data ZNT</span>';
+        legendaBox.classList.remove('hidden');
+      }
+    }
+
+    async function muatDataDariPostGIS(fitZoom = true) {
+      try {
+        const resPola = await fetch(`${API_BASE}/pola-ruang`);
+        dataPolaRuangRaw = await resPola.json();
+        renderPolaRuang();
+
+        const headers = adminToken ? { 'Authorization': `Bearer ${adminToken}` } : {};
+        const resPersil = await fetch(`${API_BASE}/persil`, { headers });
+        dataPersilRaw = await resPersil.json();
+
+        isAdminLoggedIn = Boolean(dataPersilRaw.isAdminView);
+        if (!isAdminLoggedIn && adminToken) {
+          adminToken = null;
+          localStorage.removeItem('boroplan_admin_token');
+        }
+        updateUIStatusAdmin();
+        renderPersil(dataPersilRaw);
+
+        if (fitZoom && layerPersil && layerPersil.getBounds().isValid()) {
+          map.fitBounds(layerPersil.getBounds(), { padding: [40, 40] });
+        }
+      } catch (err) {
+        console.error("Gagal mengambil data dari API PostGIS:", err);
+      }
+    }
+
+    function renderPolaRuang() {
+      if (layerPolaRuang) map.removeLayer(layerPolaRuang);
+      layerPolaRuang = L.geoJSON(dataPolaRuangRaw, {
+        style: function (feature) {
+          const warna = getWarnaZona(feature.properties.KODE_ZONA);
+          return {
+            color: warna,
+            weight: 1.5,
+            fillColor: warna,
+            fillOpacity: currentOpacity
+          };
+        },
+        onEachFeature: function (feature, layer) {
+          layer.on('click', function (e) {
+            L.DomEvent.stopPropagation(e);
+            tampilkanInfoPolaRuangSaja(feature.properties);
+          });
+        }
+      });
+
+      if (document.getElementById('chkPolaRuang').checked) {
+        layerPolaRuang.addTo(map);
+      }
+    }
+
+    function renderPersil(geojsonData) {
+      if (layerPersil) map.removeLayer(layerPersil);
+      layerPersil = L.geoJSON(geojsonData, {
+        style: getStylePersil,
+        onEachFeature: function (feature, layer) {
+          // Simpan titik tengah (center) sekali saja agar tidak dihitung ulang terus-menerus
+          layer._labelCenter = layer.getBounds().getCenter();
+          const fullNop = feature.properties.nop || '';
+          layer._shortNop = fullNop.length > 6 ? fullNop.slice(-6) : fullNop;
+
+          layer.on('mouseover', function () {
+            if (selectedLayer !== layer) layer.setStyle({ weight: 3, fillOpacity: 0.5 });
+          });
+          layer.on('mouseout', function () {
+            if (selectedLayer !== layer) layerPersil.resetStyle(layer);
+          });
+          layer.on('click', function (e) {
+            L.DomEvent.stopPropagation(e);
+            pilihBidangTanah(feature, layer);
+          });
+        }
+      });
+
+      if (document.getElementById('chkPersil').checked) {
+        layerPersil.addTo(map);
+        layerPersil.bringToFront();
+      }
+      ubahSimbologiPersil();
+      renderLabelViewport();
+    }
+
+    // Render label HANYA untuk poligon yang terlihat di layar saat zoom >= 18 (Anti-Lag)
+    function renderLabelViewport() {
+      labelLayerGroup.clearLayers();
+      if (!layerPersil || !document.getElementById('chkPersil').checked) return;
+      if (!document.getElementById('chkLabelNop').checked || map.getZoom() < 18) return;
+
+      const viewBounds = map.getBounds();
+      layerPersil.eachLayer(layer => {
+        if (layer._labelCenter && layer._shortNop && viewBounds.contains(layer._labelCenter)) {
+          const icon = L.divIcon({
+            className: 'nop-text-label',
+            html: layer._shortNop,
+            iconSize: [50, 14],
+            iconAnchor: [25, 7]
+          });
+          L.marker(layer._labelCenter, { icon, interactive: false }).addTo(labelLayerGroup);
+        }
+      });
+    }
+
+    map.on('moveend zoomend', renderLabelViewport);
+
+    // ==========================================
+    // 4. SIDEBAR DETAIL & CETAK LEMBAR INFORMASI
+    // ==========================================
+    function cekOverlayPolaRuang(persilFeature) {
+      if (!dataPolaRuangRaw || !dataPolaRuangRaw.features) return [];
+      const hasilZona = [];
+      dataPolaRuangRaw.features.forEach(zona => {
+        try {
+          if (turf.booleanIntersects(persilFeature, zona)) {
+            hasilZona.push(zona.properties);
+          }
+        } catch (e) {}
+      });
+      return hasilZona;
+    }
+
+    function pilihBidangTanah(feature, layer) {
+      if (selectedLayer && layerPersil) layerPersil.resetStyle(selectedLayer);
+      selectedLayer = layer;
+      layer.setStyle({ color: '#2dd4bf', weight: 4, fillColor: '#14b8a6', fillOpacity: 0.55 });
+
+      const props = feature.properties;
+      const daftarZona = cekOverlayPolaRuang(feature);
+      activeSelectedData = { props, daftarZona };
+
+      let htmlZona = daftarZona.length > 0
+        ? daftarZona.map(z => `
+          <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[11px]">${z.KODE_ZONA}</span>
+              <span class="text-[11px] text-slate-400">Sub-Zona: <strong class="text-slate-200">${z.KODE_SUBZONA}</strong></span>
+            </div>
+            <p class="font-bold text-white text-xs pt-1">${z.NAMA_ZONA}</p>
+            <p class="text-[11px] text-slate-300">${z.NAMA_SUBZONA}</p>
+          </div>
+        `).join('')
+        : `<div class="p-2.5 rounded-xl bg-slate-800 text-slate-400 text-[11px]">Bidang berada di luar cakupan poligon pola ruang.</div>`;
+
+      let htmlAdminSection = '';
+      if (isAdminLoggedIn) {
+        const propsEncoded = encodeURIComponent(JSON.stringify(props));
+        htmlAdminSection = `
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">🛡️ Data Sensitif (Khusus Admin)</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-400 block">Nama Wajib Pajak (Subjek)</span>
+              <span class="font-bold text-white text-sm">${props.infoSubjek || '-'}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-amber-500/20">
+              <div>
+                <span class="text-[10px] text-slate-400 block">Letak Objek</span>
+                <span class="text-slate-200">${props.infoLetakO || '-'}</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400 block">NJOP Total</span>
+                <span class="text-emerald-300 font-semibold">${props.infoNJOPTo || '-'}</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2">
+              <button onclick="bukaModalEdit('${propsEncoded}')" class="py-1.5 px-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-center transition">
+                ✏️ Edit Atribut
+              </button>
+              <button onclick="hapusPersilPostGIS(${props.gid}, '${props.nop}')" class="py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-center transition">
+                🗑️ Hapus Bidang
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('sidebarBody').innerHTML = `
+        ${htmlAdminSection}
+        <div class="space-y-2.5">
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <span class="text-[10px] uppercase text-slate-400 block">Nomor Objek Pajak (NOP)</span>
+            <span class="font-mono font-bold text-sm text-teal-400 select-all">${props.nop || '-'}</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-[10px] text-slate-400 block">Luas Bidang</span>
+              <span class="font-bold text-white text-sm">${props.infoLuasTa || '-'} m²</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-[10px] text-slate-400 block">Jenis Hak / Status</span>
+              <span class="font-bold text-amber-400 text-xs">${props.infoStatus || '-'}</span>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <div>
+              <span class="text-[10px] text-slate-400 block">Jenis Penggunaan Tanah (INFOJPT)</span>
+              <span class="font-semibold text-slate-200">${props.infoJPT || '-'}</span>
+            </div>
+            <div class="border-t border-slate-800 pt-2">
+              <span class="text-[10px] text-slate-400 block">Info Kode ZNT (Zona Nilai Tanah)</span>
+              <span class="font-bold text-emerald-400">${props.infoKodeZN || '-'}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-800 pt-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-200 text-xs">Hasil Auto-Overlay Pola Ruang</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300">Terdeteksi</span>
+          </div>
+          ${htmlZona}
+        </div>
+
+        ${isAdminLoggedIn ? `
+        <div class="pt-2 border-t border-slate-800">
+          <button onclick="cetakInfoBidang()" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-2 transition">
+            🖨️ Cetak / Simpan PDF Info Bidang
+          </button>
+        </div>
+        ` : ''}
+      `;
+
+      document.getElementById('infoSidebar').classList.remove('hidden');
+    }
+
+    async function cetakInfoBidang() {
+      if (!activeSelectedData || !selectedLayer) return;
+      const { props, daftarZona } = activeSelectedData;
+      const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+      // 1. Fokuskan tampilan peta ke bidang tanah yang dipilih agar terlihat jelas
+      map.fitBounds(selectedLayer.getBounds(), { maxZoom: 19, animate: false });
+
+      // Beri jeda singkat 400ms agar tile peta di sekitar bidang selesai dimuat sempurna
+      await new Promise(resolve => setTimeout(resolve, 400));
+
+      // 2. Tangkap gambar area peta (#map) menggunakan html2canvas
+      let mapImageHtml = '';
+      try {
+        const mapElement = document.getElementById('map');
+        const canvas = await html2canvas(mapElement, {
+          useCORS: true,
+          allowTaint: false,
+          logging: false,
+          ignoreElements: (el) => el.classList.contains('leaflet-control-container') // Sembunyikan tombol +/- zoom saat dicetak
+        });
+        const imgDataUrl = canvas.toDataURL('image/png');
+        mapImageHtml = `
+          <div style="margin-bottom: 16px; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden;">
+            <div style="background: #f1f5f9; padding: 6px 10px; font-size: 11px; font-weight: bold; color: #334155; border-bottom: 1px solid #cbd5e1;">
+              PETA LOKASI BIDANG TANAH & KESESUAIAN POLA RUANG
+            </div>
+            <img src="${imgDataUrl}" style="width: 100%; height: 260px; object-fit: cover; display: block;" />
+          </div>
+        `;
+      } catch (err) {
+        console.warn('Gagal menangkap gambar peta:', err);
+        mapImageHtml = `<p style="font-size:11px; color:#64748b; font-style:italic;">(Pratinjau gambar peta tidak tersedia)</p>`;
+      }
+
+      // 3. Susun baris atribut Admin (jika login) & tabel informasi
+      const barisAdmin = isAdminLoggedIn ? `
+        <tr><td style="padding:7px 10px; border:1px solid #cbd5e1; font-weight:bold; background:#fffbeb;">Nama Wajib Pajak</td><td style="padding:7px 10px; border:1px solid #cbd5e1; background:#fffbeb;">${props.infoSubjek || '-'}</td></tr>
+        <tr><td style="padding:7px 10px; border:1px solid #cbd5e1; font-weight:bold; background:#fffbeb;">Letak Objek Pajak</td><td style="padding:7px 10px; border:1px solid #cbd5e1; background:#fffbeb;">${props.infoLetakO || '-'}</td></tr>
+        <tr><td style="padding:7px 10px; border:1px solid #cbd5e1; font-weight:bold; background:#fffbeb;">NJOP Total</td><td style="padding:7px 10px; border:1px solid #cbd5e1; background:#fffbeb;">${props.infoNJOPTo || '-'}</td></tr>
+      ` : '';
+
+      const teksZona = daftarZona.length > 0
+        ? daftarZona.map(z => `<b>${z.KODE_ZONA} - ${z.NAMA_ZONA}</b> (Sub-Zona: ${z.KODE_SUBZONA} - ${z.NAMA_SUBZONA})`).join('<br>')
+        : 'Di luar cakupan poligon pola ruang';
+
+      const printEl = document.getElementById('printArea');
+      printEl.innerHTML = `
+        <div style="font-family: sans-serif; max-width: 720px; margin: auto;">
+          <div style="border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+              <h2 style="margin:0; font-size: 18px; color: #0f172a;">BOROPLAN — Lembar Informasi Pertanahan & Pola Ruang</h2>
+              <p style="margin:3px 0 0; font-size: 11px; color: #475569;">Desa Wanurejo, Kecamatan Borobudur, Kabupaten Magelang</p>
+            </div>
+            <span style="font-size: 11px; color: #475569;">Dicetak: ${tgl}</span>
+          </div>
+
+          ${mapImageHtml}
+
+          <table style="width:100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px;">
+            <tr><td style="padding:7px 10px; border:1px solid #cbd5e1; font-weight:bold; width: 38%;">Nomor Objek Pajak (NOP)</td><td style="padding:7px 10px; border:1px solid #cbd5e1; font-family: monospace; font-weight: bold;">${props.nop || '-'}</td></tr>
+            ${barisAdmin}
+            <tr><td style="padding:7px 10px; border:1px solid #cbd5e1; font-weight:bold;">Luas Bidang Tanah</td><td style="padding:7px 10px; border:1px solid #cbd5e1;">${props.infoLuasTa || '-'} m²</td></tr>
+            <tr><td style="padding:7px 10px; border:1px solid #cbd5e1; font-weight:bold;">Status / Jenis Hak</td><td style="padding:7px 10px; border:1px solid #cbd5e1;">${props.infoStatus || '-'}</td></tr>
+            <tr><td style="padding:7px 10px; border:1px solid #cbd5e1; font-weight:bold;">Jenis Penggunaan Tanah (JPT)</td><td style="padding:7px 10px; border:1px solid #cbd5e1;">${props.infoJPT || '-'}</td></tr>
+            <tr><td style="padding:7px 10px; border:1px solid #cbd5e1; font-weight:bold;">Zona Nilai Tanah (ZNT)</td><td style="padding:7px 10px; border:1px solid #cbd5e1;">${props.infoKodeZN || '-'}</td></tr>
+            <tr><td style="padding:7px 10px; border:1px solid #cbd5e1; font-weight:bold;">Kesesuaian Pola Ruang</td><td style="padding:7px 10px; border:1px solid #cbd5e1;">${teksZona}</td></tr>
+          </table>
+          <p style="font-size: 10px; color: #64748b; margin: 0;">Dokumen ini dihasilkan secara otomatis melalui sistem WebGIS BOROPLAN (Database Spasial PostGIS).</p>
+        </div>
+      `;
+
+      printEl.classList.remove('hidden');
+      // Beri jeda 150ms agar gambar base64 selesai dirender ke dalam DOM sebelum dialog print muncul
+      setTimeout(() => {
+        window.print();
+        printEl.classList.add('hidden');
+      }, 150);
+    }
+
+    function tampilkanInfoPolaRuangSaja(z) {
+      activeSelectedData = null;
+      document.getElementById('sidebarBody').innerHTML = `
+        <div class="space-y-3">
+          <p class="text-[11px] text-slate-400">Informasi Zona Pola Ruang (Klik langsung pada poligon bidang tanah untuk atribut pertanahan):</p>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <div>
+              <span class="text-[10px] text-slate-400 block">Kode & Nama Zona</span>
+              <span class="font-bold text-teal-400 text-sm">${z.KODE_ZONA} — ${z.NAMA_ZONA}</span>
+            </div>
+            <div class="border-t border-slate-800 pt-2">
+              <span class="text-[10px] text-slate-400 block">Kode & Nama Sub-Zona</span>
+              <span class="font-semibold text-white">${z.KODE_SUBZONA} — ${z.NAMA_SUBZONA}</span>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('infoSidebar').classList.remove('hidden');
+    }
+
+    function tutupSidebar() {
+      document.getElementById('infoSidebar').classList.add('hidden');
+      activeSelectedData = null;
+      if (selectedLayer && layerPersil) {
+        layerPersil.resetStyle(selectedLayer);
+        selectedLayer = null;
+      }
+    }
+
+    // ==========================================
+    // 5. CRUD ADMIN KE DATABASE POSTGIS
+    // ==========================================
+    function bukaModalEdit(propsEncoded) {
+      const p = JSON.parse(decodeURIComponent(propsEncoded));
+      document.getElementById('crudModalTitle').textContent = 'Edit Atribut Bidang Tanah';
+      document.getElementById('crudGid').value = p.gid;
+      document.getElementById('crudNop').value = p.nop || '';
+      document.getElementById('crudSubjek').value = p.infoSubjek || '';
+      document.getElementById('crudLuas').value = p.infoLuasTa || '';
+      document.getElementById('crudStatus').value = p.infoStatus || 'HAK MILIK';
+      document.getElementById('crudJpt').value = p.infoJPT || '';
+      document.getElementById('crudZnt').value = p.infoKodeZN || '';
+      document.getElementById('crudLetak').value = p.infoLetakO || '';
+      document.getElementById('crudNjop').value = p.infoNJOPTo || '';
+      pendingGeometry = null;
+      document.getElementById('crudPersilModal').classList.remove('hidden');
+    }
+
+    function tutupModalCrud() {
+      document.getElementById('crudPersilModal').classList.add('hidden');
+      document.getElementById('formCrudPersil').reset();
+      pendingGeometry = null;
+    }
+
+    async function simpanCrudPersil(e) {
+      e.preventDefault();
+      const gid = document.getElementById('crudGid').value;
+      const payloadProps = {
+        nop: document.getElementById('crudNop').value,
+        infoSubjek: document.getElementById('crudSubjek').value,
+        infoLuasTa: document.getElementById('crudLuas').value,
+        infoStatus: document.getElementById('crudStatus').value,
+        infoJPT: document.getElementById('crudJpt').value,
+        infoKodeZN: document.getElementById('crudZnt').value,
+        infoLetakO: document.getElementById('crudLetak').value,
+        infoNJOPTo: document.getElementById('crudNjop').value
+      };
+
+      try {
+        let res;
+        if (gid) {
+          res = await fetch(`${API_BASE}/persil/${gid}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${adminToken}`
+            },
+            body: JSON.stringify(payloadProps)
+          });
+        } else {
+          res = await fetch(`${API_BASE}/persil`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${adminToken}`
+            },
+            body: JSON.stringify({ properties: payloadProps, geometry: pendingGeometry })
+          });
+        }
+
+        const result = await res.json();
+        if (res.ok) {
+          alert(result.message);
+          tutupModalCrud();
+          tutupSidebar();
+          await muatDataDariPostGIS(false);
+        } else {
+          alert(result.error || 'Terjadi kesalahan saat menyimpan.');
+        }
+      } catch (err) {
+        alert('Gagal terhubung ke server.');
+      }
+    }
+
+    async function hapusPersilPostGIS(gid, nop) {
+      if (!confirm(`Yakin ingin menghapus bidang tanah NOP ${nop} secara permanen dari database?`)) return;
+      try {
+        const res = await fetch(`${API_BASE}/persil/${gid}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${adminToken}` }
+        });
+        const result = await res.json();
+        if (res.ok) {
+          alert(result.message);
+          tutupSidebar();
+          await muatDataDariPostGIS(false);
+        } else {
+          alert(result.error || 'Gagal menghapus data.');
+        }
+      } catch (err) {
+        alert('Gagal terhubung ke server.');
+      }
+    }
+
+    // ==========================================
+    // 6. KONTROL LAYER, CARI NOP & ALAT UKUR/DIGITASI
+    // ==========================================
+    function toggleLayerPanel() {
+      const content = document.getElementById('layerPanelContent');
+      const btn = document.getElementById('btnTogglePanel');
+      content.classList.toggle('hidden');
+      btn.textContent = content.classList.contains('hidden') ? 'Tampilkan' : 'Sembunyikan';
+    }
+
+    function toggleLayerPersil() {
+      if (!layerPersil) return;
+      if (document.getElementById('chkPersil').checked) {
+        layerPersil.addTo(map);
+        layerPersil.bringToFront();
+        renderLabelViewport();
+      } else {
+        map.removeLayer(layerPersil);
+        labelLayerGroup.clearLayers();
+      }
+    }
+
+    function toggleLayerPolaRuang() {
+      if (!layerPolaRuang) return;
+      if (document.getElementById('chkPolaRuang').checked) {
+        layerPolaRuang.addTo(map);
+        if (layerPersil) layerPersil.bringToFront();
+      } else {
+        map.removeLayer(layerPolaRuang);
+      }
+    }
+
+    function ubahOpacityPolaRuang(val) {
+      currentOpacity = val / 100;
+      document.getElementById('opacityVal').textContent = val + '%';
+      if (layerPolaRuang) layerPolaRuang.setStyle({ fillOpacity: currentOpacity });
+    }
+
+    function cariNOP() {
+      const keyword = document.getElementById('searchNopInput').value.trim().toLowerCase();
+      const feedback = document.getElementById('searchFeedback');
+      feedback.classList.add('hidden');
+      if (!keyword || !layerPersil) return;
+
+      let ketemu = false;
+      layerPersil.eachLayer(function (layer) {
+        const nop = (layer.feature.properties.nop || '').toLowerCase();
+        if (!ketemu && nop.includes(keyword)) {
+          ketemu = true;
+          map.fitBounds(layer.getBounds(), { maxZoom: 19 });
+          pilihBidangTanah(layer.feature, layer);
+        }
+      });
+
+      if (!ketemu) {
+        feedback.textContent = `NOP "${keyword}" tidak ditemukan.`;
+        feedback.classList.remove('hidden');
+      }
+    }
+
+    function applyFilter() {
+      if (!dataPersilRaw) return;
+      const hakDipilih = document.getElementById('filterHak').value;
+      if (hakDipilih === 'ALL') {
+        renderPersil(dataPersilRaw);
+      } else {
+        renderPersil({
+          type: 'FeatureCollection',
+          features: dataPersilRaw.features.filter(f => (f.properties.infoStatus || '').toUpperCase().includes(hakDipilih))
+        });
+      }
+    }
+
+    map.pm.setLang('id');
+
+    function mulaiGambar(mode) {
+      map.pm.disableDraw();
+      modeGambarAktif = mode;
+      const statusBox = document.getElementById('measureStatusBox');
+      const hintText = document.getElementById('measureHintText');
+
+      if (mode === 'Line') {
+        hintText.textContent = "Klik titik-titik jalur di peta untuk mengukur jarak. Klik 2x untuk selesai.";
+        map.pm.enableDraw('Line', { snappable: true, templineStyle: { color: '#2dd4bf', weight: 3 } });
+      } else if (mode === 'Polygon') {
+        hintText.textContent = "Klik sudut area di peta untuk mengukur luas. Klik titik awal untuk selesai.";
+        map.pm.enableDraw('Polygon', { snappable: true, templineStyle: { color: '#fbbf24', weight: 3 } });
+      } else if (mode === 'NewPersil') {
+        hintText.textContent = "Digitasi batas bidang tanah baru di peta. Klik titik awal untuk menutup poligon.";
+        map.pm.enableDraw('Polygon', { snappable: true, templineStyle: { color: '#f59e0b', weight: 3 } });
+      }
+      statusBox.classList.remove('hidden');
+    }
+
+    function batalGambar() {
+      map.pm.disableDraw();
+      modeGambarAktif = null;
+      document.getElementById('measureStatusBox').classList.add('hidden');
+    }
+
+    map.on('pm:create', function (e) {
+      const layer = e.layer;
+      const geojson = layer.toGeoJSON();
+      map.removeLayer(layer);
+
+      if (modeGambarAktif === 'NewPersil' && isAdminLoggedIn) {
+        const luasM2 = Math.round(turf.area(geojson));
+        pendingGeometry = geojson.geometry;
+        document.getElementById('crudModalTitle').textContent = 'Tambah Bidang Tanah Baru';
+        document.getElementById('crudGid').value = '';
+        document.getElementById('crudLuas').value = luasM2.toLocaleString('id-ID');
+        document.getElementById('crudPersilModal').classList.remove('hidden');
+      } else if (e.shape === 'Line') {
+        measureGroup.addLayer(layer);
+        const panjangMeter = (turf.length(geojson, { units: 'kilometers' }) * 1000).toFixed(2);
+        layer.setStyle({ color: '#2dd4bf', weight: 3 });
+        layer.bindPopup(`<div class="text-xs"><b>Hasil Ukur Jarak:</b><br><span class="text-teal-600 font-bold text-sm">${panjangMeter} meter</span></div>`).openPopup();
+        document.getElementById('btnHapusUkur').classList.remove('hidden');
+      } else if (e.shape === 'Polygon') {
+        measureGroup.addLayer(layer);
+        const luasM2 = Math.round(turf.area(geojson));
+        layer.setStyle({ color: '#fbbf24', fillColor: '#fbbf24', fillOpacity: 0.3 });
+        layer.bindPopup(`<div class="text-xs"><b>Hasil Ukur Luas Area:</b><br><span class="text-amber-600 font-bold text-sm">${luasM2.toLocaleString('id-ID')} m²</span></div>`).openPopup();
+        document.getElementById('btnHapusUkur').classList.remove('hidden');
+      }
+
+      batalGambar();
+    });
+
+    function hapusSemuaHasilUkur() {
+      measureGroup.clearLayers();
+      document.getElementById('btnHapusUkur').classList.add('hidden');
+    }
+
+    muatDataDariPostGIS().then(() => {
+      // Cek apakah dibuka dari tautan tabel Dashboard (misal peta.html?nop=33.08...)
+      const params = new URLSearchParams(window.location.search);
+      const nopParam = params.get('nop');
+      if (nopParam) {
+        document.getElementById('searchNopInput').value = nopParam;
+        cariNOP();
+      }
+    });
+  </script>
+</body>
+</html>
