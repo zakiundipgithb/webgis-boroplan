@@ -29,8 +29,8 @@
               DEFAULT: '#CA5C7E',
               light: '#DF7A99',
               dark: '#A64160',
-              subtle: 'rgba(202, 92, 126, 0.10)',
-              border: 'rgba(202, 92, 126, 0.30)',
+              subtle: 'rgba(202, 92, 126, 0.12)',
+              border: 'rgba(202, 92, 126, 0.35)',
             },
             surface: {
               light: '#FFFFFF',
@@ -68,10 +68,14 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
   <style>
+    html {
+      scroll-behavior: smooth;
+      scrollbar-gutter: stable;
+    }
     html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
-    #map { height: calc(100vh - 60px); width: 100%; z-index: 1; }
+    #map { height: calc(100vh - 64px); width: 100%; z-index: 1; }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
     .dark ::-webkit-scrollbar-thumb { background: #1e293b; }
 
     /* Gaya Label NOP Ringan & Tajam */
@@ -87,12 +91,12 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Kustomisasi Leaflet Control agar Senada */
+    /* Kustomisasi Leaflet Control */
     .leaflet-bar {
-      border: 1px solid rgba(148, 163, 184, 0.2) !important;
+      border: 1px solid rgba(148, 163, 184, 0.25) !important;
       border-radius: 10px !important;
       overflow: hidden;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
     }
     .leaflet-bar a {
       background-color: rgba(255, 255, 255, 0.95) !important;
@@ -122,64 +126,72 @@
 </head>
 <body class="bg-canvas-light dark:bg-canvas-dark text-slate-800 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
 
-  <!-- ================= TOP NAVIGATION BAR (60px) ================= -->
-  <header class="h-[60px] bg-white/90 dark:bg-[#0B0F17]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 flex items-center justify-between z-30 relative transition-colors duration-200">
+  <!-- ================= UNIVERSAL NAVBAR (H-16 / 64px) ================= -->
+  <header class="h-16 bg-white/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 flex items-center justify-between z-30 relative transition-colors duration-200">
     
     <!-- Branding Kiri -->
-    <div class="flex items-center gap-3">
-      <a href="index.html" class="flex items-center gap-2.5 group">
-        <div class="h-9 w-9 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 p-1 flex items-center justify-center overflow-hidden transition group-hover:border-brand/40">
-          <img src="assets/Logo_Kelompok.svg" alt="Logo Kelompok" class="h-full w-full object-contain" />
-        </div>
+    <a href="index.html" class="flex items-center gap-3 group">
+      <div class="h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 p-1 flex items-center justify-center overflow-hidden transition group-hover:border-brand/40">
+        <img src="assets/Logo_Kelompok.svg" alt="Logo Kelompok" class="h-full w-full object-contain" />
+      </div>
+      <div class="h-6 w-px bg-slate-200 dark:bg-slate-800"></div>
+      <div class="flex flex-col">
         <div class="flex items-center gap-2">
           <span class="font-display font-extrabold text-base tracking-tight text-slate-900 dark:text-white leading-none">
             BOROPLAN
           </span>
-          <span class="hidden sm:inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold bg-brand-subtle text-brand dark:text-brand-light border border-brand-border">
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-brand-subtle text-brand dark:text-brand-light border border-brand-border">
             Peta
           </span>
         </div>
-      </a>
-      <span class="hidden lg:inline-block text-xs text-slate-500 dark:text-slate-400 border-l border-slate-200 dark:border-slate-800 pl-3">
-        Wanurejo, Borobudur
-      </span>
-    </div>
-
-    <!-- Aksi Kanan -->
-    <div class="flex items-center gap-2 sm:gap-2.5 text-xs">
-      
-      <!-- Tombol Login / Info Status Admin -->
-      <button id="btnLoginModal" onclick="bukaModalLogin()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium transition flex items-center gap-1.5 shadow-sm">
-        <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-500"></i>
-        <span>Login Admin</span>
-      </button>
-
-      <div id="adminBadgeGroup" class="hidden flex items-center gap-1.5">
-        <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center gap-1">
-          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-500"></i>
-          <span>Admin Aktif</span>
+        <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 tracking-tight leading-tight mt-0.5">
+          Desa Wanurejo, Borobudur
         </span>
-        <button onclick="logoutAdmin()" class="px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold transition" title="Keluar dari sesi Admin">
-          Keluar
-        </button>
       </div>
+    </a>
 
-      <!-- Navigasi Cepat -->
-      <a href="dashboard.html" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium transition flex items-center gap-1.5 shadow-sm">
-        <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-brand"></i>
-        <span class="hidden sm:inline">Dashboard</span>
-      </a>
+    <!-- Navigasi & Aksi Kanan -->
+    <div class="flex items-center gap-2 sm:gap-3 text-xs">
+      
+      <!-- Nav Tabs Apple Pill -->
+      <nav class="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 font-semibold">
+        <a href="index.html" class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+          Beranda
+        </a>
+        <a href="dashboard.html" class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-1.5">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+          <span>Dashboard</span>
+        </a>
+        <!-- Tab Peta Aktif Beraksen Serasi -->
+        <a href="peta.html" class="px-3.5 py-1.5 rounded-lg bg-brand text-white shadow-sm font-bold transition flex items-center gap-1.5">
+          <i data-lucide="map" class="w-3.5 h-3.5"></i>
+          <span>Peta</span>
+        </a>
+      </nav>
 
-      <a href="index.html" class="hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
-        <i data-lucide="home" class="w-3.5 h-3.5"></i>
-        <span>Beranda</span>
-      </a>
+      <!-- Slot Tombol Login / Mode Admin Universal -->
+      <div id="authBtnContainer" class="flex items-center">
+        <button id="btnLoginModal" onclick="bukaModalLogin()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-500"></i>
+          <span>Login</span>
+        </button>
+
+        <div id="adminBadgeGroup" class="hidden items-center gap-1">
+          <span class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-500"></i>
+            <span>Mode Admin</span>
+          </span>
+          <button onclick="logoutAdmin()" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition" title="Logout dari Admin">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
 
       <!-- Pemisah -->
       <div class="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5"></div>
 
       <!-- Theme Switcher -->
-      <button onclick="toggleTheme()" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 transition" title="Ganti Tema">
+      <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 transition" title="Ganti Tema">
         <i id="themeIconSun" data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
         <i id="themeIconMoon" data-lucide="moon" class="w-4 h-4 block dark:hidden text-slate-600"></i>
       </button>
@@ -188,7 +200,7 @@
   </header>
 
   <!-- ================= AREA UTAMA PETA ================= -->
-  <div class="relative w-full h-[calc(100vh-60px)] overflow-hidden">
+  <div class="relative w-full h-[calc(100vh-64px)] overflow-hidden">
     
     <!-- Kanvas Peta Leaflet -->
     <div id="map"></div>
@@ -196,11 +208,11 @@
     <!-- Tombol Buka Sidebar (Muncul saat sidebar tertutup) -->
     <button id="btnOpenSidebar" onclick="toggleSidebarMenu()" class="hidden absolute top-3 left-3 z-20 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#141C28]/95 backdrop-blur border border-slate-200 dark:border-slate-700 shadow-lg text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2 hover:border-brand/50 transition">
       <i data-lucide="panel-left-open" class="w-4 h-4 text-brand"></i>
-      <span>Buka Menu Peta</span>
+      <span>Buka Kontrol Peta</span>
     </button>
 
-    <!-- ================= SIDEBAR LIPAT KIRI (MODEL A — APPLE STYLE) ================= -->
-    <aside id="mainLeftSidebar" class="absolute top-3 left-3 z-20 w-[320px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-84px)] flex flex-col bg-white/95 dark:bg-[#141C28]/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-xl transition-all duration-300 overflow-hidden">
+    <!-- ================= SIDEBAR LIPAT KIRI ================= -->
+    <aside id="mainLeftSidebar" class="absolute top-3 left-3 z-20 w-[320px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-88px)] flex flex-col bg-white/95 dark:bg-[#141C28]/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-xl transition-all duration-300 overflow-hidden">
       
       <!-- Header Sidebar -->
       <div class="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/40">
@@ -224,11 +236,9 @@
             Cari Bidang Tanah (NOP)
           </label>
           <div class="flex gap-1.5">
-            <div class="relative flex-1">
-              <input type="text" id="searchNopInput" placeholder="Contoh: 0042.0 atau 33.08..." 
-                class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand"
-                onkeypress="if(event.key === 'Enter') cariNOP()" />
-            </div>
+            <input type="text" id="searchNopInput" placeholder="Contoh: 0042.0 atau 33.08..." 
+              class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand font-mono"
+              onkeypress="if(event.key === 'Enter') cariNOP()" />
             <button onclick="cariNOP()" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-slate-100 dark:text-slate-900 font-bold rounded-lg text-xs transition flex items-center gap-1 shadow-sm">
               <i data-lucide="search" class="w-3.5 h-3.5"></i>
               <span>Cari</span>
@@ -254,7 +264,7 @@
           </div>
         </div>
 
-        <!-- 3. Layer Bidang Tanah & Simbologi Tematik -->
+        <!-- 3. Layer Bidang Tanah & Filter Hak (Transparansi Aktif) -->
         <div class="pt-2 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2.5">
           <div class="flex items-center justify-between">
             <label class="flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
@@ -268,26 +278,26 @@
             </label>
           </div>
 
-          <!-- Dropdown Simbologi -->
+          <!-- Slider Transparansi Persil -->
           <div class="space-y-1">
-            <span class="block text-[10px] text-slate-500 dark:text-slate-400">Pewarnaan Simbologi:</span>
-            <select id="simbologiPersil" onchange="ubahSimbologiPersil()" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-brand">
-              <option value="DEFAULT">Standar (Batas Kuning Persil)</option>
-              <option value="HAK">Berdasarkan Status / Jenis Hak</option>
-              <option value="ZNT">Berdasarkan Zona Nilai Tanah (ZNT)</option>
-            </select>
+            <div class="flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>Transparansi Persil</span>
+              <span id="opacityPersilVal" class="font-bold text-slate-800 dark:text-slate-200 tabular-nums">25%</span>
+            </div>
+            <input type="range" id="opacityPersilSlider" min="0" max="100" value="25" oninput="ubahOpacityPersil(this.value)" 
+              class="w-full accent-brand cursor-pointer h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg" />
           </div>
 
-          <!-- Kotak Legenda Dinamis -->
-          <div id="legendaPersilBox" class="hidden bg-slate-50 dark:bg-[#0B0F17] p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-[11px] text-slate-700 dark:text-slate-300"></div>
-
           <!-- Filter Jenis Hak -->
-          <select id="filterHak" onchange="applyFilter()" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-brand">
-            <option value="ALL">Filter: Semua Jenis Hak</option>
-            <option value="HAK MILIK">Hak Milik</option>
-            <option value="HGB">Hak Guna Bangunan (HGB)</option>
-            <option value="HAK PAKAI">Hak Pakai</option>
-          </select>
+          <div class="space-y-1">
+            <span class="block text-[10px] text-slate-500 dark:text-slate-400">Filter Status Hak:</span>
+            <select id="filterHak" onchange="applyFilter()" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-brand">
+              <option value="ALL">Semua Jenis Hak</option>
+              <option value="HAK MILIK">Hak Milik</option>
+              <option value="HGB">Hak Guna Bangunan (HGB)</option>
+              <option value="HAK PAKAI">Hak Pakai</option>
+            </select>
+          </div>
         </div>
 
         <!-- 4. Layer Pola Ruang & Opacity Slider -->
@@ -302,14 +312,14 @@
           
           <div class="space-y-1">
             <div class="flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
-              <span>Transparansi Lapisan</span>
+              <span>Transparansi Pola Ruang</span>
               <span id="opacityVal" class="font-bold text-slate-800 dark:text-slate-200 tabular-nums">45%</span>
             </div>
             <input type="range" id="opacitySlider" min="0" max="100" value="45" oninput="ubahOpacityPolaRuang(this.value)" 
               class="w-full accent-brand cursor-pointer h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg" />
           </div>
 
-          <!-- Legenda Ringkas Pola Ruang -->
+          <!-- Legenda Pola Ruang -->
           <div class="bg-slate-50 dark:bg-[#0B0F17] p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-[11px] text-slate-700 dark:text-slate-300">
             <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Zona Perumahan (P-1)</div>
             <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Perdagangan & Jasa (K-2)</div>
@@ -333,13 +343,13 @@
             </button>
           </div>
 
-          <!-- Tombol Digitasi Persil Baru Khusus Admin -->
+          <!-- Tombol Digitasi Persil Baru Admin -->
           <button id="btnTambahPersilAdmin" onclick="mulaiGambar('NewPersil')" class="hidden w-full py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-center transition flex items-center justify-center gap-1.5 shadow-sm">
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
             <span>Digitasi Bidang Baru</span>
           </button>
 
-          <!-- Kotak Status Pengukuran Aktif -->
+          <!-- Status Ukur -->
           <div id="measureStatusBox" class="hidden p-2.5 rounded-xl bg-brand-subtle border border-brand-border text-[11px] space-y-2">
             <p id="measureHintText" class="text-brand dark:text-brand-light leading-snug font-medium"></p>
             <button onclick="batalGambar()" class="w-full py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold transition">
@@ -347,18 +357,18 @@
             </button>
           </div>
 
-          <!-- Tombol Bersihkan Hasil Ukur -->
+          <!-- Bersihkan Hasil Ukur -->
           <button onclick="hapusSemuaHasilUkur()" id="btnHapusUkur" class="hidden w-full py-1.5 px-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-600 dark:text-rose-400 font-medium text-[11px] transition flex items-center justify-center gap-1.5">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            <span>Bersihkan Garis / Luas</span>
+            <span>Bersihkan Ukuran</span>
           </button>
         </div>
 
       </div>
     </aside>
 
-    <!-- ================= SIDEBAR INFO BIDANG KANAN (APPLE DETAIL DRAWER) ================= -->
-    <aside id="infoSidebar" class="hidden absolute top-3 right-3 z-20 w-80 md:w-96 max-h-[calc(100vh-84px)] bg-white/95 dark:bg-[#141C28]/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300">
+    <!-- ================= SIDEBAR INFO BIDANG (KANAN) ================= -->
+    <aside id="infoSidebar" class="hidden absolute top-3 right-3 z-20 w-80 md:w-96 max-h-[calc(100vh-88px)] bg-white/95 dark:bg-[#141C28]/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800/90 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300">
       
       <!-- Header Info Sidebar -->
       <div class="px-4 py-3 bg-slate-50/50 dark:bg-slate-900/40 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between">
@@ -375,7 +385,7 @@
       <div id="sidebarBody" class="p-4 overflow-y-auto space-y-4 text-xs"></div>
     </aside>
 
-    <!-- AREA CETAK TERSEMBUNYI (PDF) -->
+    <!-- AREA CETAK PDF TERSEMBUNYI -->
     <div id="printArea" class="hidden"></div>
 
     <!-- ================= MODAL LOGIN ADMINISTRATOR ================= -->
@@ -482,10 +492,8 @@
 
   <!-- ================= JAVASCRIPT LOGIC ================= -->
   <script>
-    // Inisialisasi ikon Lucide
     lucide.createIcons();
 
-    // Fungsi Toggle Dark/Light Mode
     function toggleTheme() {
       const isDark = document.documentElement.classList.contains('dark');
       if (isDark) {
@@ -498,7 +506,6 @@
       lucide.createIcons();
     }
 
-    // Toggle Sidebar Lipat
     function toggleSidebarMenu() {
       const sidebar = document.getElementById('mainLeftSidebar');
       const openBtn = document.getElementById('btnOpenSidebar');
@@ -560,7 +567,7 @@
     }
 
     // ==========================================
-    // 2. AUTENTIKASI ADMIN
+    // 2. AUTENTIKASI ADMIN UNIVERSAL
     // ==========================================
     function bukaModalLogin() {
       document.getElementById('loginErrorMsg').classList.add('hidden');
@@ -617,17 +624,19 @@
       if (isAdminLoggedIn) {
         btnLogin.classList.add('hidden');
         badgeGroup.classList.remove('hidden');
+        badgeGroup.classList.add('flex');
         btnTambahAdmin.classList.remove('hidden');
       } else {
         btnLogin.classList.remove('hidden');
         badgeGroup.classList.add('hidden');
+        badgeGroup.classList.remove('flex');
         btnTambahAdmin.classList.add('hidden');
       }
       lucide.createIcons();
     }
 
     // ==========================================
-    // 3. DATA SPASIAL, SIMBOLOGI & LABEL
+    // 3. DATA SPASIAL & KONTROL TRANSPARANSI
     // ==========================================
     let dataPersilRaw = null;
     let dataPolaRuangRaw = null;
@@ -635,6 +644,7 @@
     let layerPolaRuang = null;
     let selectedLayer = null;
     let currentOpacity = 0.45;
+    let currentPersilOpacity = 0.25;
     let modeGambarAktif = null;
     let pendingGeometry = null;
     let activeSelectedData = null;
@@ -650,61 +660,23 @@
       return '#3b82f6';
     }
 
-    const paletteZnt = ['#06b6d4', '#10b981', '#84cc16', '#eab308', '#f97316', '#ec4899', '#8b5cf6'];
-    const mapWarnaZnt = {};
-
     function getStylePersil(feature) {
-      const mode = document.getElementById('simbologiPersil').value;
-      const p = feature.properties || {};
-
-      if (mode === 'HAK') {
-        const hak = (p.infoStatus || '').toUpperCase();
-        if (hak.includes('MILIK')) return { color: '#10b981', weight: 2, fillColor: '#10b981', fillOpacity: 0.35 };
-        if (hak.includes('HGB')) return { color: '#3b82f6', weight: 2, fillColor: '#3b82f6', fillOpacity: 0.35 };
-        if (hak.includes('PAKAI')) return { color: '#a855f7', weight: 2, fillColor: '#a855f7', fillOpacity: 0.35 };
-        return { color: '#94a3b8', weight: 2, fillColor: '#94a3b8', fillOpacity: 0.35 };
-      }
-
-      if (mode === 'ZNT') {
-        const kodeZnt = (p.infoKodeZN || 'LAINNYA').split(' ')[0];
-        if (!mapWarnaZnt[kodeZnt]) {
-          const idx = Object.keys(mapWarnaZnt).length % paletteZnt.length;
-          mapWarnaZnt[kodeZnt] = paletteZnt[idx];
-        }
-        const c = mapWarnaZnt[kodeZnt];
-        return { color: c, weight: 2, fillColor: c, fillOpacity: 0.4 };
-      }
-
-      return { color: '#f59e0b', weight: 2, fillColor: '#fbbf24', fillOpacity: 0.25 };
+      return {
+        color: '#f59e0b',
+        weight: 2,
+        fillColor: '#fbbf24',
+        fillOpacity: currentPersilOpacity
+      };
     }
 
-    function ubahSimbologiPersil() {
-      const mode = document.getElementById('simbologiPersil').value;
-      const legendaBox = document.getElementById('legendaPersilBox');
-
+    function ubahOpacityPersil(val) {
+      currentPersilOpacity = val / 100;
+      document.getElementById('opacityPersilVal').textContent = val + '%';
       if (layerPersil) {
         layerPersil.setStyle(getStylePersil);
         if (selectedLayer) {
-          selectedLayer.setStyle({ color: '#CA5C7E', weight: 4, fillColor: '#CA5C7E', fillOpacity: 0.55 });
+          selectedLayer.setStyle({ color: '#CA5C7E', weight: 4, fillColor: '#CA5C7E', fillOpacity: 0.6 });
         }
-      }
-
-      if (mode === 'DEFAULT') {
-        legendaBox.classList.add('hidden');
-      } else if (mode === 'HAK') {
-        legendaBox.innerHTML = `
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span> Hak Milik</div>
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-blue-500"></span> Hak Guna Bangunan (HGB)</div>
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500"></span> Hak Pakai</div>
-          <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-slate-400"></span> Lainnya / Tanah Negara</div>
-        `;
-        legendaBox.classList.remove('hidden');
-      } else if (mode === 'ZNT') {
-        const items = Object.entries(mapWarnaZnt).map(([kode, warna]) =>
-          `<div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm" style="background:${warna}"></span> Zona ZNT: <strong>${kode}</strong></div>`
-        ).join('');
-        legendaBox.innerHTML = items || '<span>Tidak ada data ZNT</span>';
-        legendaBox.classList.remove('hidden');
       }
     }
 
@@ -769,7 +741,7 @@
           layer._shortNop = fullNop.length > 6 ? fullNop.slice(-6) : fullNop;
 
           layer.on('mouseover', function () {
-            if (selectedLayer !== layer) layer.setStyle({ weight: 3, fillOpacity: 0.5 });
+            if (selectedLayer !== layer) layer.setStyle({ weight: 3, fillOpacity: Math.min(1, currentPersilOpacity + 0.25) });
           });
           layer.on('mouseout', function () {
             if (selectedLayer !== layer) layerPersil.resetStyle(layer);
@@ -785,7 +757,6 @@
         layerPersil.addTo(map);
         layerPersil.bringToFront();
       }
-      ubahSimbologiPersil();
       renderLabelViewport();
     }
 
@@ -811,7 +782,7 @@
     map.on('moveend zoomend', renderLabelViewport);
 
     // ==========================================
-    // 4. SIDEBAR DETAIL & CETAK PDF
+    // 4. SIDEBAR DETAIL (BEBAS TUMPANG TINDIH)
     // ==========================================
     function cekOverlayPolaRuang(persilFeature) {
       if (!dataPolaRuangRaw || !dataPolaRuangRaw.features) return [];
@@ -829,7 +800,7 @@
     function pilihBidangTanah(feature, layer) {
       if (selectedLayer && layerPersil) layerPersil.resetStyle(selectedLayer);
       selectedLayer = layer;
-      layer.setStyle({ color: '#CA5C7E', weight: 4, fillColor: '#CA5C7E', fillOpacity: 0.55 });
+      layer.setStyle({ color: '#CA5C7E', weight: 4, fillColor: '#CA5C7E', fillOpacity: 0.6 });
 
       const props = feature.properties;
       const daftarZona = cekOverlayPolaRuang(feature);
@@ -848,6 +819,7 @@
         `).join('')
         : `<div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-[11px]">Bidang di luar cakupan rencana pola ruang.</div>`;
 
+      // REVISI 1: Letak Objek & NJOP Total ditumpuk rapi agar tidak tumpang tindih meskipun alamatnya panjang
       let htmlAdminSection = '';
       if (isAdminLoggedIn) {
         const propsEncoded = encodeURIComponent(JSON.stringify(props));
@@ -857,20 +829,24 @@
               <i data-lucide="shield-alert" class="w-4 h-4"></i>
               <span class="text-[10px] font-bold uppercase tracking-wider">Data Sensitif (Hak Akses Admin)</span>
             </div>
+            
             <div>
               <span class="text-[10px] text-slate-500 dark:text-slate-400 block font-medium">Nama Wajib Pajak</span>
               <span class="font-display font-bold text-slate-900 dark:text-white text-sm">${props.infoSubjek || '-'}</span>
             </div>
-            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-amber-500/20">
+
+            <!-- Menggunakan Stack Rapi untuk Letak Objek Panjang & NJOP Total -->
+            <div class="pt-2 border-t border-amber-500/20 space-y-2">
               <div>
-                <span class="text-[10px] text-slate-500 dark:text-slate-400 block font-medium">Letak Objek</span>
-                <span class="text-slate-800 dark:text-slate-200 font-medium">${props.infoLetakO || '-'}</span>
+                <span class="text-[10px] text-slate-500 dark:text-slate-400 block font-medium">Letak Objek Pajak</span>
+                <span class="text-slate-800 dark:text-slate-200 font-medium text-xs break-words leading-relaxed">${props.infoLetakO || '-'}</span>
               </div>
               <div>
                 <span class="text-[10px] text-slate-500 dark:text-slate-400 block font-medium">NJOP Total</span>
-                <span class="text-emerald-700 dark:text-emerald-400 font-bold">${props.infoNJOPTo || '-'}</span>
+                <span class="text-emerald-700 dark:text-emerald-400 font-bold text-sm tracking-tight">${props.infoNJOPTo || '-'}</span>
               </div>
             </div>
+
             <div class="grid grid-cols-2 gap-2 pt-1">
               <button onclick="bukaModalEdit('${propsEncoded}')" class="py-1.5 px-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-center transition flex items-center justify-center gap-1">
                 <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
@@ -1043,7 +1019,7 @@
     }
 
     // ==========================================
-    // 5. CRUD ADMIN KE DATABASE POSTGIS
+    // 5. CRUD ADMIN POSTGIS
     // ==========================================
     function bukaModalEdit(propsEncoded) {
       const p = JSON.parse(decodeURIComponent(propsEncoded));
@@ -1138,7 +1114,7 @@
     }
 
     // ==========================================
-    // 6. LAYER PERSIL, CARI NOP & ALAT UKUR
+    // 6. LAYER PERSIL, FILTER & ALAT UKUR
     // ==========================================
     function toggleLayerPersil() {
       if (!layerPersil) return;
