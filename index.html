@@ -70,6 +70,18 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
     .dark ::-webkit-scrollbar-thumb { background: #1e293b; }
+
+    /* Animasi Masuk Smooth saat Menggulir (Apple Scroll Reveal) */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity, transform;
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
   </style>
 </head>
 <body class="bg-canvas-light dark:bg-canvas-dark text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
@@ -158,7 +170,7 @@
 
       <div class="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
         
-        <div class="max-w-3xl space-y-6">
+        <div class="max-w-3xl space-y-6 reveal">
           
           <!-- Badge Wilayah Administrasi -->
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">
@@ -194,7 +206,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-14">
           
           <!-- Card 1: Bidang Tanah -->
-          <div class="p-5 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-700">
+          <div class="reveal p-5 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-700" style="transition-delay: 50ms;">
             <div class="flex items-center justify-between">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Bidang Tanah</span>
               <div class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300">
@@ -209,7 +221,7 @@
           </div>
 
           <!-- Card 2: Total Luas -->
-          <div class="p-5 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-700">
+          <div class="reveal p-5 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-700" style="transition-delay: 100ms;">
             <div class="flex items-center justify-between">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Luas Terpetakan</span>
               <div class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300">
@@ -224,7 +236,7 @@
           </div>
 
           <!-- Card 3: Zona Pola Ruang -->
-          <div class="p-5 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-700">
+          <div class="reveal p-5 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-700" style="transition-delay: 150ms;">
             <div class="flex items-center justify-between">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Zona Pola Ruang</span>
               <div class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300">
@@ -239,7 +251,7 @@
           </div>
 
           <!-- Card 4: Status Server -->
-          <div class="p-5 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-700">
+          <div class="reveal p-5 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm transition hover:border-slate-300 dark:hover:border-slate-700" style="transition-delay: 200ms;">
             <div class="flex items-center justify-between">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Sistem & Keamanan</span>
               <div class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300">
@@ -261,7 +273,7 @@
     <!-- ================= KAPABILITAS SISTEM ================= -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 py-16">
       
-      <div class="mb-10 max-w-xl">
+      <div class="mb-10 max-w-xl reveal">
         <span class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light">Fitur Unggulan</span>
         <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white mt-1">
           Dirancang untuk Kebutuhan Spasial Nyata
@@ -274,7 +286,7 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         
         <!-- Fitur 1 -->
-        <div class="p-6 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm space-y-3">
+        <div class="reveal p-6 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm space-y-3" style="transition-delay: 50ms;">
           <div class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center text-slate-800 dark:text-slate-200">
             <i data-lucide="layers-3" class="w-5 h-5 text-brand"></i>
           </div>
@@ -285,7 +297,7 @@
         </div>
 
         <!-- Fitur 2 -->
-        <div class="p-6 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm space-y-3">
+        <div class="reveal p-6 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm space-y-3" style="transition-delay: 100ms;">
           <div class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center text-slate-800 dark:text-slate-200">
             <i data-lucide="lock" class="w-5 h-5 text-slate-700 dark:text-slate-300"></i>
           </div>
@@ -296,7 +308,7 @@
         </div>
 
         <!-- Fitur 3 -->
-        <div class="p-6 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm space-y-3">
+        <div class="reveal p-6 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm space-y-3" style="transition-delay: 150ms;">
           <div class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center text-slate-800 dark:text-slate-200">
             <i data-lucide="ruler" class="w-5 h-5 text-slate-700 dark:text-slate-300"></i>
           </div>
@@ -479,6 +491,23 @@
         document.getElementById('statusServer').textContent = 'Server Offline';
       }
     }
+
+    // Inisialisasi Animasi Scroll Reveal Smooth
+    function initScrollReveal() {
+      const reveals = document.querySelectorAll('.reveal');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+      reveals.forEach(el => observer.observe(el));
+    }
+    document.addEventListener('DOMContentLoaded', initScrollReveal);
+    initScrollReveal();
 
     muatRingkasanBeranda();
   </script>

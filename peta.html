@@ -205,6 +205,18 @@
     <!-- Kanvas Peta Leaflet -->
     <div id="map"></div>
 
+    <!-- Floating Measurement HUD Pill (Sangat Jelas di Tengah Atas Peta saat Mengukur) -->
+    <div id="measureHudPill" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 px-4 py-2.5 rounded-2xl bg-white/95 dark:bg-[#141C28]/95 backdrop-blur-md border border-brand/50 shadow-2xl flex items-center gap-3 transition-all duration-300">
+      <div class="w-2.5 h-2.5 rounded-full bg-brand animate-pulse"></div>
+      <span id="measureHudText" class="text-xs font-semibold text-slate-800 dark:text-slate-100">
+        Klik titik-titik di peta untuk mulai mengukur.
+      </span>
+      <button onclick="batalGambar()" class="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-xs border border-rose-500/30 transition flex items-center gap-1 shadow-sm">
+        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        <span>Batalkan</span>
+      </button>
+    </div>
+
     <!-- Tombol Buka Sidebar (Muncul saat sidebar tertutup) -->
     <button id="btnOpenSidebar" onclick="toggleSidebarMenu()" class="hidden absolute top-3 left-3 z-20 px-3 py-2 rounded-xl bg-white/95 dark:bg-[#141C28]/95 backdrop-blur border border-slate-200 dark:border-slate-700 shadow-lg text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2 hover:border-brand/50 transition">
       <i data-lucide="panel-left-open" class="w-4 h-4 text-brand"></i>
@@ -720,6 +732,7 @@
         },
         onEachFeature: function (feature, layer) {
           layer.on('click', function (e) {
+            if (modeGambarAktif) return; // Kunci saat mode ukur/digitasi aktif
             L.DomEvent.stopPropagation(e);
             tampilkanInfoPolaRuangSaja(feature.properties);
           });
@@ -741,12 +754,15 @@
           layer._shortNop = fullNop.length > 6 ? fullNop.slice(-6) : fullNop;
 
           layer.on('mouseover', function () {
+            if (modeGambarAktif) return;
             if (selectedLayer !== layer) layer.setStyle({ weight: 3, fillOpacity: Math.min(1, currentPersilOpacity + 0.25) });
           });
           layer.on('mouseout', function () {
+            if (modeGambarAktif) return;
             if (selectedLayer !== layer) layerPersil.resetStyle(layer);
           });
           layer.on('click', function (e) {
+            if (modeGambarAktif) return; // Kunci saat mode ukur/digitasi aktif
             L.DomEvent.stopPropagation(e);
             pilihBidangTanah(feature, layer);
           });
@@ -1184,26 +1200,41 @@
     function mulaiGambar(mode) {
       map.pm.disableDraw();
       modeGambarAktif = mode;
+      tutupSidebar(); // Otomatis tutup sidebar detail agar tidak menghalangi peta saat mengukur
+
       const statusBox = document.getElementById('measureStatusBox');
       const hintText = document.getElementById('measureHintText');
+      const hudPill = document.getElementById('measureHudPill');
+      const hudText = document.getElementById('measureHudText');
 
+      let teksPetunjuk = "";
       if (mode === 'Line') {
-        hintText.textContent = "Klik titik-titik jalur di peta untuk mengukur jarak. Klik 2x untuk selesai.";
+        teksPetunjuk = "Mode Ukur Jarak: Klik titik-titik di peta. Klik 2x pada titik akhir untuk selesai.";
         map.pm.enableDraw('Line', { snappable: true, templineStyle: { color: '#CA5C7E', weight: 3 } });
       } else if (mode === 'Polygon') {
-        hintText.textContent = "Klik sudut area di peta untuk mengukur luas. Klik titik awal untuk selesai.";
+        teksPetunjuk = "Mode Ukur Luas: Klik sudut area di peta. Klik titik awal untuk selesai.";
         map.pm.enableDraw('Polygon', { snappable: true, templineStyle: { color: '#f59e0b', weight: 3 } });
       } else if (mode === 'NewPersil') {
-        hintText.textContent = "Digitasi batas bidang tanah baru di peta. Klik titik awal untuk menutup poligon.";
+        teksPetunjuk = "Mode Digitasi Persil: Klik sudut bidang tanah baru. Klik titik awal untuk selesai.";
         map.pm.enableDraw('Polygon', { snappable: true, templineStyle: { color: '#CA5C7E', weight: 3 } });
       }
+
+      hintText.textContent = teksPetunjuk;
+      hudText.textContent = teksPetunjuk;
       statusBox.classList.remove('hidden');
+      hudPill.classList.remove('hidden');
+      lucide.createIcons();
+
+      // Scroll sidebar ke bawah agar status box & tombol batal langsung terlihat
+      const sidebarContent = document.querySelector('#mainLeftSidebar > div.p-3\\.5');
+      if (sidebarContent) sidebarContent.scrollTop = sidebarContent.scrollHeight;
     }
 
     function batalGambar() {
       map.pm.disableDraw();
       modeGambarAktif = null;
       document.getElementById('measureStatusBox').classList.add('hidden');
+      document.getElementById('measureHudPill').classList.add('hidden');
     }
 
     map.on('pm:create', function (e) {
