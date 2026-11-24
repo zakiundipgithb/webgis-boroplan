@@ -340,10 +340,35 @@
         </div>
 
         <!-- 5. Alat Ukur Spasial & Aksi Admin -->
-        <div class="pt-2 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2">
-          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Alat Ukur Spasial
-          </span>
+        <div class="pt-2 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Alat Ukur Spasial
+            </span>
+          </div>
+
+          <!-- Pilihan Snapping (Nempel ke Sudut Bidang Tanah) -->
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="chkSnapping" checked onchange="toggleSnapping(this.checked)" class="accent-brand rounded" />
+                <span class="font-semibold text-slate-800 dark:text-slate-200 text-xs">Snapping Sudut</span>
+              </label>
+              <span id="snapBadge" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Aktif</span>
+            </div>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+              Kursor otomatis menempel (snap) ke batas & sudut terdekat bidang persil.
+            </p>
+            <div id="snapToleranceWrapper" class="space-y-1 pt-1 border-t border-slate-200 dark:border-slate-800/60">
+              <div class="flex justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                <span>Jarak Tarik Snap</span>
+                <span id="snapDistanceVal" class="font-bold text-slate-800 dark:text-slate-200 tabular-nums">20 px</span>
+              </div>
+              <input type="range" id="snapDistanceSlider" min="5" max="50" step="5" value="20" oninput="ubahSnapDistance(this.value)"
+                class="w-full accent-brand cursor-pointer h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg" />
+            </div>
+          </div>
+
           <div class="grid grid-cols-2 gap-1.5">
             <button onclick="mulaiGambar('Line')" id="btnUkurJarak" class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium text-center transition flex items-center justify-center gap-1.5 shadow-sm">
               <i data-lucide="ruler" class="w-3.5 h-3.5 text-brand"></i>
@@ -1197,6 +1222,47 @@
 
     map.pm.setLang('id');
 
+    let isSnappingActive = true;
+    let snapDistance = 20;
+
+    function toggleSnapping(enable) {
+      isSnappingActive = enable;
+      const badge = document.getElementById('snapBadge');
+      const wrapper = document.getElementById('snapToleranceWrapper');
+      
+      if (enable) {
+        badge.textContent = 'Aktif';
+        badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
+        wrapper.classList.remove('opacity-40', 'pointer-events-none');
+      } else {
+        badge.textContent = 'Nonaktif';
+        badge.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700';
+        wrapper.classList.add('opacity-40', 'pointer-events-none');
+      }
+
+      // Update opsi Leaflet-Geoman global
+      map.pm.setGlobalOptions({
+        snappable: isSnappingActive,
+        snapDistance: snapDistance
+      });
+
+      // Jika sedang dalam mode menggambar, restart mode agar opsi snapping langsung berdampak
+      if (modeGambarAktif) {
+        mulaiGambar(modeGambarAktif);
+      }
+    }
+
+    function ubahSnapDistance(val) {
+      snapDistance = parseInt(val, 10);
+      document.getElementById('snapDistanceVal').textContent = `${snapDistance} px`;
+      map.pm.setGlobalOptions({
+        snapDistance: snapDistance
+      });
+      if (modeGambarAktif) {
+        mulaiGambar(modeGambarAktif);
+      }
+    }
+
     function mulaiGambar(mode) {
       map.pm.disableDraw();
       modeGambarAktif = mode;
@@ -1207,16 +1273,29 @@
       const hudPill = document.getElementById('measureHudPill');
       const hudText = document.getElementById('measureHudText');
 
+      const snapStatusNote = isSnappingActive ? ` (Snap ${snapDistance}px aktif)` : ' (Snap nonaktif)';
       let teksPetunjuk = "";
       if (mode === 'Line') {
-        teksPetunjuk = "Mode Ukur Jarak: Klik titik-titik di peta. Klik 2x pada titik akhir untuk selesai.";
-        map.pm.enableDraw('Line', { snappable: true, templineStyle: { color: '#CA5C7E', weight: 3 } });
+        teksPetunjuk = `Mode Ukur Jarak: Klik titik-titik di peta${snapStatusNote}. Klik 2x pada titik akhir untuk selesai.`;
+        map.pm.enableDraw('Line', { 
+          snappable: isSnappingActive, 
+          snapDistance: snapDistance,
+          templineStyle: { color: '#CA5C7E', weight: 3 } 
+        });
       } else if (mode === 'Polygon') {
-        teksPetunjuk = "Mode Ukur Luas: Klik sudut area di peta. Klik titik awal untuk selesai.";
-        map.pm.enableDraw('Polygon', { snappable: true, templineStyle: { color: '#f59e0b', weight: 3 } });
+        teksPetunjuk = `Mode Ukur Luas: Klik sudut area di peta${snapStatusNote}. Klik titik awal untuk selesai.`;
+        map.pm.enableDraw('Polygon', { 
+          snappable: isSnappingActive, 
+          snapDistance: snapDistance,
+          templineStyle: { color: '#f59e0b', weight: 3 } 
+        });
       } else if (mode === 'NewPersil') {
-        teksPetunjuk = "Mode Digitasi Persil: Klik sudut bidang tanah baru. Klik titik awal untuk selesai.";
-        map.pm.enableDraw('Polygon', { snappable: true, templineStyle: { color: '#CA5C7E', weight: 3 } });
+        teksPetunjuk = `Mode Digitasi Persil: Klik sudut bidang tanah baru${snapStatusNote}. Klik titik awal untuk selesai.`;
+        map.pm.enableDraw('Polygon', { 
+          snappable: isSnappingActive, 
+          snapDistance: snapDistance,
+          templineStyle: { color: '#CA5C7E', weight: 3 } 
+        });
       }
 
       hintText.textContent = teksPetunjuk;
