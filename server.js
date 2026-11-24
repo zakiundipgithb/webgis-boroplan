@@ -13,8 +13,8 @@ const JWT_SECRET = process.env.JWT_SECRET || 'boroplan_secret_key';
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
-// Melayani file frontend (index.html, peta.html, dashboard.html) secara aman
-// Catatan: Folder 'data/' mentah tidak diekspos langsung agar file geojson asli terlindungi
+// Melayani file frontend (index.html, peta.html, dashboard.html) dan aset secara aman
+app.use('/assets', express.static(path.join(__dirname, 'assets')));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/index.html', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/peta.html', (req, res) => res.sendFile(path.join(__dirname, 'peta.html')));

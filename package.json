@@ -4,6 +4,7 @@
   "description": "Aplikasi **WebGIS** berbasis web untuk visualisasi informasi bidang tanah (persil) dan analisis kesesuaian pemanfaatan ruang terhadap rencana pola ruang wilayah (Studi Kasus: Desa Borobudur, Kec. Borobudur).",
   "main": "index.js",
   "scripts": {
+    "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
