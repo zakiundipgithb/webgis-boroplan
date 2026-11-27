@@ -4,8 +4,16 @@
   "description": "Aplikasi **WebGIS** berbasis web untuk visualisasi informasi bidang tanah (persil) dan analisis kesesuaian pemanfaatan ruang terhadap rencana pola ruang wilayah (Studi Kasus: Desa Borobudur, Kec. Borobudur).",
   "main": "index.js",
   "scripts": {
+    "prestart": "npm run build:css",
     "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build:css": "tailwindcss -i ./public/assets/css/input.css -o ./public/assets/css/tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./public/assets/css/input.css -o ./public/assets/css/tailwind.css --watch",
+    "migrate": "node scripts/migrate_auth.js",
+    "hash": "node scripts/generate_password_hash.js",
+    "import": "node import_data.js",
+    "backfill:numeric": "node scripts/normalize_numeric.js",
+    "audit:nop": "node scripts/audit_nop.js",
+    "test": "node --test tests/*.test.js"
   },
   "keywords": [],
   "author": "",
@@ -18,5 +26,8 @@
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
   }
 }

@@ -1,0 +1,642 @@
+﻿<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — BOROPLAN</title>
+
+  <!-- Google Fonts (Non-Blocking Progressive Enhancement) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" /></noscript>
+
+  <!-- Lucide Icons & Chart.js (Self-Hosted) -->
+  <script src="vendor/lucide/lucide.min.js"></script>
+  <script src="vendor/chartjs/chart.umd.min.js"></script>
+
+  <!-- Tailwind CSS (Self-Hosted Build) -->
+  <link rel="stylesheet" href="assets/css/tailwind.css" />
+
+  <!-- Anti-Flash Theme Initializer -->
+  <script src="assets/js/core/themeInit.js"></script>
+</head>
+<body class="bg-canvas-light dark:bg-canvas-dark text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- ================= TOAST NOTIFICATION CONTAINER ================= -->
+  <div id="toastContainer" aria-live="polite" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ================= UNIVERSAL NAVBAR (H-16 / 64px) ================= -->
+  <nav class="h-16 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-[#0B0F17]/85 backdrop-blur-md sticky top-0 z-50 px-4 sm:px-6 flex justify-between items-center transition-colors duration-200">
+    <div class="max-w-7xl mx-auto w-full flex justify-between items-center">
+
+      <!-- Logo Kelompok & BOROPLAN -->
+      <a href="index.html" class="flex items-center gap-3 group">
+        <div class="h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 p-1 flex items-center justify-center overflow-hidden transition group-hover:border-brand/40">
+          <img src="assets/Logo_Kelompok.svg" alt="Logo Kelompok" class="h-full w-full object-contain" />
+        </div>
+        <div class="h-6 w-px bg-slate-200 dark:bg-slate-800"></div>
+        <div class="flex flex-col">
+          <div class="flex items-center gap-2">
+            <span class="font-display font-extrabold text-base tracking-tight text-slate-900 dark:text-white leading-none">
+              BOROPLAN
+            </span>
+            <span id="navRolePill" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-brand-subtle text-brand dark:text-brand-light border border-brand-border">
+              Dashboard
+            </span>
+          </div>
+          <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 tracking-tight leading-tight mt-0.5">
+            Analitik Pertanahan &amp; Ruang
+          </span>
+        </div>
+      </a>
+
+      <!-- Aksi Navigasi Kanan -->
+      <div class="flex items-center gap-2 sm:gap-3 text-xs">
+        <nav class="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 font-semibold">
+          <a href="index.html" class="px-3.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+            Beranda
+          </a>
+          <a href="dashboard.html" data-nav-dashboard="true" class="px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm border border-slate-200/60 dark:border-slate-700/60 transition flex items-center gap-1.5">
+            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-brand"></i>
+            <span>Dashboard</span>
+          </a>
+          <a href="peta.html" class="px-3.5 py-1.5 rounded-lg bg-brand-subtle text-brand dark:text-brand-light border border-brand-border hover:bg-brand hover:text-white font-bold transition flex items-center gap-1.5">
+            <i data-lucide="map" class="w-3.5 h-3.5"></i>
+            <span>Peta</span>
+          </a>
+        </nav>
+
+        <!-- Slot Tombol Login / Mode Admin Universal -->
+        <div id="authBtnContainer" class="flex items-center">
+          <button id="btnLoginModal" onclick="bukaModalLogin()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium transition flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span>Login</span>
+          </button>
+
+          <div id="adminBadgeGroup" class="hidden items-center gap-1">
+            <span class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-bold text-xs flex items-center gap-1.5">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-500"></i>
+              <span id="adminBadgeLabel">Mode Admin</span>
+            </span>
+            <button onclick="logoutAdmin()" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 transition" title="Logout dari Admin">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5"></div>
+
+        <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 transition" title="Ganti Tema">
+          <i id="themeIconSun" data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+          <i id="themeIconMoon" data-lucide="moon" class="w-4 h-4 block dark:hidden text-slate-600"></i>
+        </button>
+      </div>
+
+    </div>
+  </nav>
+
+  <!-- ================= KONTEN UTAMA DASHBOARD ================= -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-7 space-y-6 flex-1 w-full">
+
+    <!-- ================= 1. HEADER ADAPTIF & AKSI CEPAT ================= -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800/80 pb-5">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span id="dashboardRoleBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-brand-subtle text-brand dark:text-brand-light border border-brand-border text-[11px] font-bold uppercase tracking-wider">
+            Akses Publik (Read-Only)
+          </span>
+          <span id="dashboardUserLabel" class="hidden text-[11px] font-mono text-slate-500 dark:text-slate-400"></span>
+        </div>
+        <h1 id="dashboardTitle" class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight">
+          Statistik Pertanahan Publik
+        </h1>
+        <p id="dashboardSubtitle" class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+          Wilayah Studi: Desa Borobudur, Kecamatan Borobudur, Kabupaten Magelang
+        </p>
+      </div>
+
+      <!-- Tombol Aksi Cepat Dinamis per Role -->
+      <div id="headerQuickActions" class="flex flex-wrap items-center gap-2 self-start md:self-auto"></div>
+    </header>
+
+    <!-- ================= 2. 4 KARTU KPI DINAMIS PER ROLE ================= -->
+    <section id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></section>
+
+    <!-- ================= 3. NAVIGASI TAB PER ROLE (KHUSUS ADMIN & SUPER ADMIN) ================= -->
+    <!-- Tab Admin (2 Tab) -->
+    <div id="adminTabsBar" class="hidden flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 w-fit">
+      <button type="button" data-role-tab="admin" data-tab="persil" onclick="switchRoleTab('persil')"
+        class="px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2">
+        <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+        <span>Rekapitulasi &amp; Edit Persil</span>
+      </button>
+      <button type="button" data-role-tab="admin" data-tab="charts" onclick="switchRoleTab('charts')"
+        class="px-4 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2">
+        <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i>
+        <span>Grafik Analitik</span>
+      </button>
+    </div>
+
+    <!-- Tab Super Admin (4 Tab) -->
+    <div id="superAdminTabsBar" class="hidden flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 w-fit">
+      <button type="button" data-role-tab="super_admin" data-tab="users" onclick="switchRoleTab('users')"
+        class="px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5">
+        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+        <span>Manajemen User</span>
+      </button>
+      <button type="button" data-role-tab="super_admin" data-tab="logs" onclick="switchRoleTab('logs')"
+        class="px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+        <i data-lucide="history" class="w-3.5 h-3.5"></i>
+        <span>Audit Log Aktivitas</span>
+      </button>
+      <button type="button" data-role-tab="super_admin" data-tab="persil" onclick="switchRoleTab('persil')"
+        class="px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+        <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
+        <span>Data Persil &amp; Upload GeoJSON</span>
+      </button>
+      <button type="button" data-role-tab="super_admin" data-tab="charts" onclick="switchRoleTab('charts')"
+        class="px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+        <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i>
+        <span>Grafik Analitik</span>
+      </button>
+    </div>
+
+    <!-- ================= SECTION A: GRAFIK ANALITIK (GUEST LANGSUNG / TAB ADMIN & SUPER ADMIN) ================= -->
+    <section id="chartsSection" class="space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="p-5 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm flex flex-col">
+          <h3 class="font-display font-bold text-sm text-slate-900 dark:text-white">Penggunaan Tanah (JPT)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Distribusi bidang berdasarkan pemanfaatan</p>
+          <div class="relative h-60 w-full">
+            <canvas id="chartJpt"></canvas>
+          </div>
+        </div>
+
+        <div class="p-5 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm flex flex-col">
+          <h3 class="font-display font-bold text-sm text-slate-900 dark:text-white">Distribusi ZNT</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Sebaran kelas Zona Nilai Tanah</p>
+          <div class="relative h-60 w-full">
+            <canvas id="chartZnt"></canvas>
+          </div>
+        </div>
+
+        <div class="p-5 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm flex flex-col">
+          <h3 class="font-display font-bold text-sm text-slate-900 dark:text-white">Sebaran per Pola Ruang</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Hasil tumpang susun spasial otomatis</p>
+          <div class="relative h-60 w-full">
+            <canvas id="chartPolaRuang"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION B: METADATA SPASIAL & BANNER LOGIN (KHUSUS GUEST) ================= -->
+    <section id="guestMetaSection" class="space-y-4">
+      <div class="p-5 rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+        <div class="space-y-1">
+          <p class="text-[11px] uppercase font-bold tracking-wider text-slate-400">Sistem Referensi (CRS)</p>
+          <p class="font-mono font-bold text-slate-900 dark:text-white">WGS 84 / EPSG:4326</p>
+          <p class="text-slate-500 dark:text-slate-400">Koordinat geografis standar WebGIS</p>
+        </div>
+        <div class="space-y-1">
+          <p class="text-[11px] uppercase font-bold tracking-wider text-slate-400">Cakupan Wilayah</p>
+          <p class="font-bold text-slate-900 dark:text-white">Desa Borobudur</p>
+          <p class="text-slate-500 dark:text-slate-400">Kec. Borobudur, Kab. Magelang</p>
+        </div>
+        <div class="space-y-1">
+          <p class="text-[11px] uppercase font-bold tracking-wider text-slate-400">Sumber Layer Peta</p>
+          <p class="font-bold text-slate-900 dark:text-white">Persil Tanah &amp; Pola Ruang</p>
+          <p class="text-slate-500 dark:text-slate-400">PostgreSQL + PostGIS • GeoServer WMS</p>
+        </div>
+        <div class="space-y-1">
+          <p class="text-[11px] uppercase font-bold tracking-wider text-slate-400">Keterbukaan Informasi</p>
+          <p class="font-bold text-emerald-600 dark:text-emerald-400">Statistik Publik Terbuka</p>
+          <p class="text-slate-500 dark:text-slate-400">Data individu wajib pajak diproteksi</p>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-200">
+          <i data-lucide="lock" class="w-4 h-4 text-amber-500 shrink-0"></i>
+          <span>Login sebagai Admin untuk mengakses rekapitulasi wajib pajak, edit atribut, dan ekspor data.</span>
+        </div>
+        <button onclick="bukaModalLogin()" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 font-bold text-xs transition shrink-0 self-start sm:self-auto">
+          Login Admin
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= SECTION C: MANAJEMEN USER (KHUSUS SUPER ADMIN) ================= -->
+    <section id="superAdminUsersSection" class="hidden rounded-xl bg-surface-light dark:bg-surface-dark border border-brand-border shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-200/80 dark:border-slate-800/80 bg-brand-subtle/20">
+        <h2 class="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="users" class="w-4 h-4 text-brand"></i>
+          <span>Manajemen Akun Admin &amp; Super Admin</span>
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          Tambah akun baru, ubah hak akses role, nonaktifkan akun, atau reset password pengguna.
+        </p>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <form id="formTambahUser" onsubmit="tambahUserBaru(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs bg-slate-50 dark:bg-[#0B0F17] p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+          <input type="text" id="newUserUsername" required minlength="3" placeholder="Username (min 3)" class="bg-white dark:bg-surface-dark border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+          <input type="text" id="newUserFullName" placeholder="Nama Lengkap" class="bg-white dark:bg-surface-dark border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+          <select id="newUserRole" class="bg-white dark:bg-surface-dark border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-brand">
+            <option value="admin">admin</option>
+            <option value="super_admin">super_admin</option>
+          </select>
+          <input type="password" id="newUserPassword" required minlength="6" placeholder="Password (min 6)" class="bg-white dark:bg-surface-dark border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+          <button id="btnSubmitUser" type="submit" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 font-bold transition disabled:opacity-50">
+            + Tambah User
+          </button>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+              <tr>
+                <th class="py-2.5 px-4 font-semibold">Username</th>
+                <th class="py-2.5 px-4 font-semibold">Nama Lengkap</th>
+                <th class="py-2.5 px-4 font-semibold">Role</th>
+                <th class="py-2.5 px-4 font-semibold">Status</th>
+                <th class="py-2.5 px-4 font-semibold">Login Terakhir</th>
+                <th class="py-2.5 px-4 font-semibold">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody" class="divide-y divide-slate-200/80 dark:divide-slate-800/80">
+              <tr><td colspan="6" class="py-6 text-center text-slate-400">Memuat daftar pengguna...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION D: AUDIT LOG AKTIVITAS (KHUSUS SUPER ADMIN) ================= -->
+    <section id="superAdminAuditSection" class="hidden rounded-xl bg-surface-light dark:bg-surface-dark border border-brand-border shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3 bg-brand-subtle/20">
+        <div>
+          <h2 class="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-brand"></i>
+            <span>Audit Log Aktivitas Spasial &amp; Keamanan</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Riwayat perubahan bidang tanah, upload batch, dan aktivitas akun (Zona Waktu WIB).
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs">
+          <select id="filterAuditAction" onchange="muatAuditLogs()" class="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-xs">
+            <option value="ALL">Semua Aksi</option>
+            <option value="CREATE_PERSIL">CREATE_PERSIL</option>
+            <option value="UPDATE_ATTR">UPDATE_ATTR</option>
+            <option value="UPDATE_GEOM">UPDATE_GEOM</option>
+            <option value="DELETE_PERSIL">DELETE_PERSIL</option>
+            <option value="UPLOAD_GEOJSON">UPLOAD_GEOJSON</option>
+            <option value="CREATE_USER">CREATE_USER</option>
+            <option value="UPDATE_USER">UPDATE_USER</option>
+            <option value="RESET_PASSWORD">RESET_PASSWORD</option>
+          </select>
+          <button type="button" onclick="muatAuditLogs(this)" class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-brand font-semibold transition">
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[480px]">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800">
+            <tr>
+              <th class="py-2.5 px-4 font-semibold">Waktu (WIB)</th>
+              <th class="py-2.5 px-4 font-semibold">Pelaku</th>
+              <th class="py-2.5 px-4 font-semibold">Aksi</th>
+              <th class="py-2.5 px-4 font-semibold">Target GID</th>
+              <th class="py-2.5 px-4 font-semibold">Ringkasan Detail</th>
+            </tr>
+          </thead>
+          <tbody id="auditLogsBody" class="divide-y divide-slate-200/80 dark:divide-slate-800/80">
+            <tr><td colspan="5" class="py-6 text-center text-slate-400">Memuat riwayat audit...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= SECTION E: UPLOAD GEOJSON MASSAL (KHUSUS SUPER ADMIN) ================= -->
+    <section id="uploadGeoJsonPanel" class="hidden rounded-xl bg-surface-light dark:bg-surface-dark border border-brand-border shadow-sm p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="font-display font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="upload-cloud" class="w-4 h-4 text-brand"></i>
+            <span>Upload GeoJSON Massal (Batch PostGIS)</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Unggah berkas <code class="font-mono">.geojson</code> (<code class="font-mono">FeatureCollection</code>, maks 25 MB / 10.000 fitur). Geometri otomatis divalidasi dengan <code class="font-mono">ST_MakeValid</code>.
+          </p>
+        </div>
+        <span id="uploadFilePreviewBadge" class="hidden px-3 py-1 rounded-lg bg-brand-subtle text-brand dark:text-brand-light border border-brand-border text-xs font-bold tabular-nums"></span>
+      </div>
+
+      <div id="geoJsonDropZone" class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-brand dark:hover:border-brand rounded-xl p-6 text-center transition cursor-pointer bg-slate-50/70 dark:bg-[#0B0F17]/60">
+        <input type="file" id="geoJsonFileInput" accept=".geojson,.json,application/geo+json,application/json" class="hidden" />
+        <div class="flex flex-col items-center gap-2">
+          <div class="w-10 h-10 rounded-xl bg-brand-subtle text-brand flex items-center justify-center">
+            <i data-lucide="file-json-2" class="w-5 h-5"></i>
+          </div>
+          <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">
+            Tarik &amp; lepaskan file <span class="text-brand">.geojson</span> di sini, atau klik untuk memilih berkas
+          </p>
+          <p id="geoJsonPreviewSummary" class="text-[11px] text-slate-500 dark:text-slate-400">
+            Belum ada file dipilih.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="geoJsonUploadReport" class="hidden text-xs px-3.5 py-2 rounded-lg border flex-1"></div>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" id="btnClearUpload" onclick="resetUploadGeoJson()" class="hidden px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-slate-400 transition">
+            Reset
+          </button>
+          <button type="button" id="btnStartUploadGeoJson" onclick="prosesUploadGeoJson(this)" disabled class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 font-bold text-xs transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>Upload ke PostGIS</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION F: TABEL REKAPITULASI & EDIT PERSIL (ADMIN & SUPER ADMIN) ================= -->
+    <section id="persilTableSection" class="hidden rounded-xl bg-surface-light dark:bg-surface-dark border border-slate-200/90 dark:border-slate-800/90 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-200/80 dark:border-slate-800/80 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="font-display font-bold text-base text-slate-900 dark:text-white">
+                Rekapitulasi Persil &amp; Kesesuaian Pola Ruang
+              </h2>
+              <span id="persilTableRoleTag" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                Operator
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Menampilkan <strong id="jumlahTampil" class="text-brand dark:text-brand-light tabular-nums">0</strong> bidang tanah sesuai filter aktif
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="btnExportGeoJsonDash" onclick="exportDashboardGeoJSON(this)" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 font-bold text-xs transition flex items-center gap-1.5 shadow-sm disabled:opacity-50">
+              <i data-lucide="map-pinned" class="w-3.5 h-3.5 text-brand"></i>
+              <span>Unduh GeoJSON</span>
+            </button>
+            <button id="btnExportCsv" onclick="exportTabelKeCSV(this)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm disabled:opacity-50">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Unduh CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Bar: Pencarian, Jenis Hak, Zona, Toggle Data Belum Lengkap -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+          <input type="text" id="filterKeyword" onkeyup="terapkanFilterTabel()" placeholder="Cari NOP / Wajib Pajak / Penggunaan..."
+            class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand" />
+
+          <select id="filterSelectHak" onchange="terapkanFilterTabel()" class="bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-brand">
+            <option value="ALL">Semua Jenis Hak</option>
+          </select>
+
+          <select id="filterSelectZona" onchange="terapkanFilterTabel()" class="bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700/80 rounded-lg px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-brand">
+            <option value="ALL">Semua Zona Pola Ruang</option>
+          </select>
+
+          <button type="button" id="btnToggleIncomplete" onclick="toggleIncompleteFilter()"
+            aria-pressed="false"
+            class="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-[#0B0F17] text-slate-700 dark:text-slate-300 text-xs font-semibold hover:border-amber-500/60 transition flex items-center justify-center gap-2">
+            <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-500"></i>
+            <span>Hanya Data Belum Lengkap</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[520px]">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-100/95 dark:bg-slate-900/95 text-slate-600 dark:text-slate-400 sticky top-0 z-10 border-b border-slate-200/80 dark:border-slate-800/80 backdrop-blur">
+            <tr>
+              <th class="py-3 px-3 font-semibold">No</th>
+              <th class="py-3 px-3 font-semibold">NOP</th>
+              <th class="py-3 px-3 font-semibold text-amber-600 dark:text-amber-400">Wajib Pajak</th>
+              <th class="py-3 px-3 font-semibold text-emerald-600 dark:text-emerald-400">NJOP Total (Rp)</th>
+              <th class="py-3 px-3 font-semibold">Luas (m²)</th>
+              <th class="py-3 px-3 font-semibold">Jenis Hak</th>
+              <th class="py-3 px-3 font-semibold">Penggunaan</th>
+              <th class="py-3 px-3 font-semibold">ZNT (Rp/m²)</th>
+              <th class="py-3 px-3 font-semibold">Pola Ruang</th>
+              <th class="py-3 px-3 font-semibold text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tabelBody" class="divide-y divide-slate-200/80 dark:divide-slate-800/80 text-slate-700 dark:text-slate-300">
+            <tr><td colspan="10" class="py-8 text-center text-slate-400">Memuat data persil...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3 border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-900/40">
+        <p id="paginationInfo" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Menampilkan 0 data</p>
+        <div class="flex items-center gap-2">
+          <button id="btnPrevPage" onclick="gantiHalaman(-1)" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-semibold hover:border-brand transition disabled:opacity-40 disabled:cursor-not-allowed">
+            ← Sebelumnya
+          </button>
+          <span id="paginationPage" class="text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums px-1">0 / 0</span>
+          <button id="btnNextPage" onclick="gantiHalaman(1)" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-semibold hover:border-brand transition disabled:opacity-40 disabled:cursor-not-allowed">
+            Berikutnya →
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= MODAL LOGIN UNIVERSAL ================= -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4">
+      <div class="border-b border-slate-200 dark:border-slate-800 pb-3 flex justify-between items-center">
+        <div>
+          <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Login Administrator</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Masuk sesuai peran Admin / Super Admin</p>
+        </div>
+        <button onclick="tutupModalLogin()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="prosesLoginAdmin(event)" class="space-y-3.5 text-xs">
+        <div>
+          <label class="block text-slate-700 dark:text-slate-300 mb-1 font-medium">Username</label>
+          <input type="text" id="loginUsername" required placeholder="admin" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+        </div>
+        <div>
+          <label class="block text-slate-700 dark:text-slate-300 mb-1 font-medium">Password</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+        </div>
+        <p id="loginErrorMsg" class="text-rose-500 dark:text-rose-400 text-[11px] font-medium hidden"></p>
+
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-slate-100 dark:text-slate-950 font-bold transition shadow-sm">
+          Masuk
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL EDIT ATRIBUT PERSIL (ADMIN & SUPER ADMIN) ================= -->
+  <div id="editPersilModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="border-b border-slate-200 dark:border-slate-800 pb-3 flex justify-between items-center">
+        <div>
+          <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Edit Atribut Bidang Tanah</h3>
+          <p id="editPersilSubtitle" class="text-xs text-slate-500 dark:text-slate-400 font-mono">GID #0</p>
+        </div>
+        <button type="button" onclick="tutupModalEditPersil()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="formEditPersil" onsubmit="simpanEditPersil(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="editPersilGid" />
+        <input type="hidden" id="editPersilTahun" />
+        <input type="hidden" id="editPersilPekerj" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-700 dark:text-slate-300 mb-1 font-medium">NOP *</label>
+            <input type="text" id="editPersilNop" required class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 font-mono text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+          </div>
+          <div>
+            <label class="block text-slate-700 dark:text-slate-300 mb-1 font-medium">Nama Wajib Pajak</label>
+            <input type="text" id="editPersilSubjek" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-700 dark:text-slate-300 mb-1 font-medium">Letak Objek</label>
+          <input type="text" id="editPersilLetak" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-700 dark:text-slate-300 mb-1 font-medium">Luas (m²)</label>
+            <input type="text" id="editPersilLuas" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 tabular-nums text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+          </div>
+          <div>
+            <label class="block text-slate-700 dark:text-slate-300 mb-1 font-medium">Jenis Hak</label>
+            <input type="text" id="editPersilHak" placeholder="HAK MILIK" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-slate-700 dark:text-slate-300 mb-1 font-medium">Penggunaan (JPT)</label>
+            <input type="text" id="editPersilJpt" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+          </div>
+          <div>
+            <label class="block text-slate-700 dark:text-slate-300 mb-1 font-medium">Kode ZNT</label>
+            <input type="text" id="editPersilZnt" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+          </div>
+          <div>
+            <label class="block text-slate-700 dark:text-slate-300 mb-1 font-medium">NJOP Total (Rp)</label>
+            <input type="text" id="editPersilNjop" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 tabular-nums text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="tutupModalEditPersil()" class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold">
+            Batal
+          </button>
+          <button id="btnSimpanEditPersil" type="submit" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 font-bold transition disabled:opacity-50">
+            Simpan Perubahan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL RESET PASSWORD USER (KHUSUS SUPER ADMIN) ================= -->
+  <div id="resetPasswordModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-sm p-6 shadow-2xl space-y-4">
+      <div class="border-b border-slate-200 dark:border-slate-800 pb-3 flex justify-between items-center">
+        <div>
+          <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Reset Password User</h3>
+          <p id="resetPasswordSubtitle" class="text-xs text-slate-500 dark:text-slate-400 font-mono">@username</p>
+        </div>
+        <button type="button" onclick="tutupModalResetPassword()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="prosesResetPasswordUser(event)" class="space-y-3.5 text-xs">
+        <input type="hidden" id="resetPasswordUserId" />
+        <div>
+          <label class="block text-slate-700 dark:text-slate-300 mb-1 font-medium">Password Baru (min. 6 karakter)</label>
+          <input type="password" id="resetPasswordInput" required minlength="6" placeholder="••••••••" class="w-full bg-slate-50 dark:bg-[#0B0F17] border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-brand" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="tutupModalResetPassword()" class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold">
+            Batal
+          </button>
+          <button id="btnSubmitResetPassword" type="submit" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold transition disabled:opacity-50">
+            Simpan Password
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL KONFIRMASI HAPUS PERMANEN (KHUSUS SUPER ADMIN) ================= -->
+  <div id="deletePersilModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface-light dark:bg-surface-dark border border-rose-500/40 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-display font-bold text-base text-slate-900 dark:text-white">Hapus Permanen Bidang Tanah?</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Tindakan ini akan menghapus bidang <strong id="deletePersilNopLabel" class="font-mono text-rose-500">-</strong> secara permanen dari PostGIS dan tercatat dalam audit log.
+          </p>
+        </div>
+      </div>
+
+      <input type="hidden" id="deletePersilGid" />
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
+        <button type="button" onclick="tutupModalDeletePersil()" class="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-semibold">
+          Batal
+        </button>
+        <button id="btnConfirmDeletePersil" type="button" onclick="konfirmasiHapusPersil(this)" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold transition disabled:opacity-50">
+          Ya, Hapus Permanen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#0B0F17] py-6 px-4 sm:px-6 text-xs text-slate-500 dark:text-slate-400 transition-colors duration-200">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="assets/Logo_Kelompok.svg" alt="Logo Kelompok" class="h-6 w-6 object-contain" />
+        <p>
+          <strong class="font-display font-bold text-slate-800 dark:text-slate-200">BOROPLAN</strong> — Dashboard Analitik Pertanahan &amp; Ruang Borobudur.
+        </p>
+      </div>
+      <p class="text-[11px] text-slate-500">
+        PostgreSQL + PostGIS • GeoServer WMS • Express API
+      </p>
+    </div>
+  </footer>
+
+  <!-- ================= SCRIPT MODULAR (CORE + PAGE) ================= -->
+  <script src="assets/js/core/ui.js"></script>
+  <script src="assets/js/core/apiClient.js"></script>
+  <script src="assets/js/core/authModal.js"></script>
+  <script src="assets/js/core/dashboardCharts.js"></script>
+  <script src="assets/js/pages/dashboardPage.js"></script>
+</body>
+</html>
